@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T15:00:00+07:00",
+  "title": "Design System: คลังอะไหล่ BEML — Hydraulic Hose Operations",
+  "extensions": {
+    "colorMeta": {
+      "petrol-ink": {
+        "role": "primary",
+        "displayName": "Petrol Ink",
+        "canonical": "#08262f",
+        "tonalRamp": ["#030f13", "#051a21", "#08262f", "#0d333e", "#123f4b", "#1b5360", "#2e6e77", "#83a2a5"]
+      },
+      "press-teal": {
+        "role": "secondary",
+        "displayName": "Press Teal",
+        "canonical": "#0b6d64",
+        "tonalRamp": ["#063d38", "#074a44", "#0b6d64", "#0e8f7d", "#20a793", "#54c1b0", "#9cded3", "#e2f1ec"]
+      },
+      "job-amber": {
+        "role": "tertiary",
+        "displayName": "Job Amber",
+        "canonical": "#e9a51b",
+        "tonalRamp": ["#4f3500", "#6f4d00", "#a26f06", "#c7890f", "#e9a51b", "#f3bf4e", "#f9d98f", "#fdf1d2"]
+      },
+      "workbench": {
+        "role": "neutral",
+        "displayName": "Workbench Gray",
+        "canonical": "#e8edf0",
+        "tonalRamp": ["#c8d2d7", "#d5dee2", "#e8edf0", "#eef2f4", "#f4f7f8", "#f9fbfb", "#fcfdfd", "#ffffff"]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#fffdf8",
+        "tonalRamp": ["#e6dfd2", "#f1ece1", "#f8f4ea", "#fffdf8", "#fffefa", "#ffffff", "#ffffff", "#ffffff"]
+      },
+      "alert-red": {
+        "role": "tertiary",
+        "displayName": "Alert Red",
+        "canonical": "#b83a45",
+        "tonalRamp": ["#5e1d24", "#822d35", "#b83a45", "#c95760", "#dd7c83", "#eaa6ab", "#f3d0d2", "#fbe9e9"]
+      }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Page Headline", "purpose": "One page title per view; no eyebrow or kicker above it." },
+      "title": { "displayName": "Surface Title", "purpose": "Dispatch board, form sheet, drawer, and panel titles." },
+      "body": { "displayName": "Body", "purpose": "Descriptions and supporting prose; 12px is the floor." },
+      "label": { "displayName": "Label", "purpose": "Navigation, field labels, buttons, badges, and metadata." },
+      "code": { "displayName": "Code & Figures", "purpose": "Part codes, bin labels, quantities, dates, and printed IDs." }
+    },
+    "shadows": [
+      { "name": "paper-lift", "value": "0 1px 2px rgba(8,38,47,0.06), 0 10px 24px -20px rgba(8,38,47,0.45)", "purpose": "Default card, form, and drawer surface." },
+      { "name": "dark-lift", "value": "0 16px 38px -24px rgba(8,38,47,0.5)", "purpose": "Dark health card and summary panel." },
+      { "name": "drawer-lift", "value": "0 26px 70px -34px rgba(8,38,47,0.6)", "purpose": "Slide-over setup, item, and add-item sheets." }
+    ],
+    "motion": [
+      { "name": "state-standard", "value": "150ms ease", "purpose": "Hover, border, and background state changes." },
+      { "name": "drawer-in", "value": "220ms cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Drawer entrance; decelerates, never bounces." },
+      { "name": "toast-in", "value": "220ms cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Toast confirmation." }
+    ],
+    "breakpoints": [
+      { "name": "wide", "value": "1360px" },
+      { "name": "rail", "value": "1100px" },
+      { "name": "stack", "value": "900px" },
+      { "name": "mobile", "value": "820px" },
+      { "name": "small", "value": "560px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one committed action on a surface: save a receipt, commit a movement, or start a count.",
+      "html": "<button class=\"ds-btn-primary\">บันทึกงานและตัดสต็อก</button>",
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:37px; padding:0 14px; border:1px solid var(--ink, #08262f); border-radius:8px; background:var(--ink, #08262f); color:var(--paper, #fffdf8); font-family:'Kanit',sans-serif; font-size:12px; font-weight:500; cursor:pointer; transition:background 150ms ease,border-color 150ms ease,transform 100ms ease; } .ds-btn-primary:hover { background:var(--ink-2, #103b46); border-color:var(--ink-2, #103b46); } .ds-btn-primary:active { transform:translateY(1px); } .ds-btn-primary:focus-visible { outline:2px solid var(--teal, #0b6d64); outline-offset:2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A supporting action: receive, print, or navigate to another working surface.",
+      "html": "<button class=\"ds-btn-secondary\">บันทึกรับเข้า</button>",
+      "css": ".ds-btn-secondary { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:37px; padding:0 14px; border:1px solid var(--line-strong, #b6bbb7); border-radius:8px; background:var(--paper, #fffdf8); color:var(--ink, #08262f); font-family:'Kanit',sans-serif; font-size:12px; font-weight:500; cursor:pointer; transition:border-color 150ms ease,color 150ms ease,transform 100ms ease; } .ds-btn-secondary:hover { border-color:var(--teal, #0b6d64); color:var(--teal, #0b6d64); } .ds-btn-secondary:active { transform:translateY(1px); } .ds-btn-secondary:focus-visible { outline:2px solid var(--teal, #0b6d64); outline-offset:2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field-input",
+      "description": "Ruled paper field with a teal focus ring; used for names, PO numbers, quantities, and notes.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">ผู้บันทึก</span><input class=\"ds-input\" value=\"ศักดิ์สิทธิ์\" /></label>",
+      "css": ".ds-field { display:flex; flex-direction:column; gap:5px; font-family:'Kanit',sans-serif; } .ds-field-label { color:var(--ink-2, #103b46); font-size:12px; font-weight:500; } .ds-input { width:100%; min-height:39px; padding:8px 11px; border:1px solid var(--line-strong, #b6bbb7); border-radius:8px; background:#fffefa; color:var(--ink, #08262f); font-family:'Kanit',sans-serif; font-size:14px; outline:none; transition:border-color 150ms ease,box-shadow 150ms ease; } .ds-input:hover { border-color:#958e7f; } .ds-input:focus { border-color:var(--teal, #0b6d64); box-shadow:0 0 0 3px rgba(11,109,100,0.13); }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "A category or status filter with a mono count; selected chips invert to petrol.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip is-active\">ทั้งหมด <em>98</em></button><button class=\"ds-chip\">Fitting JIC <em>22</em></button></div>",
+      "css": ".ds-chips { display:flex; flex-wrap:wrap; gap:5px; font-family:'Kanit',sans-serif; } .ds-chip { display:inline-flex; align-items:center; gap:7px; min-height:29px; padding:3px 11px; border:1px solid var(--line, #d5d7d2); border-radius:999px; background:var(--paper, #fffdf8); color:var(--muted, #4f5d59); font-size:11px; cursor:pointer; } .ds-chip em { font-family:'IBM Plex Mono',monospace; font-style:normal; font-size:11px; color:var(--muted-2, #5c6a66); } .ds-chip:hover { border-color:var(--teal, #0b6d64); color:var(--teal, #0b6d64); } .ds-chip.is-active { background:var(--ink, #08262f); border-color:var(--ink, #08262f); color:var(--paper, #fffdf8); } .ds-chip.is-active em { color:var(--amber, #e9a51b); }"
+    },
+    {
+      "name": "Work Surface",
+      "kind": "card",
+      "refersTo": "work-surface",
+      "description": "A paper sheet on the workbench gray field; the base container for a task.",
+      "html": "<section class=\"ds-surface\"><div class=\"ds-surface-head\"><h2>ใบรับของเข้า</h2><span>รับเข้า</span></div><p>กรอกครั้งเดียว — ระบบปรับยอดและเก็บประวัติให้</p></section>",
+      "css": ".ds-surface { padding:18px; border:1px solid var(--line, #d5d7d2); border-radius:14px; background:var(--paper, #fffdf8); color:var(--ink, #08262f); box-shadow:0 1px 2px rgba(8,38,47,0.06),0 10px 24px -20px rgba(8,38,47,0.45); font-family:'Kanit',sans-serif; } .ds-surface-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--line-soft, #e8e8e2); } .ds-surface h2 { margin:0; font-size:20px; font-weight:600; line-height:1.2; } .ds-surface p { margin:10px 0 0; color:var(--muted, #4f5d59); font-size:12px; line-height:1.5; } .ds-surface-head span { padding:4px 8px; border:1px solid var(--line, #d5d7d2); border-radius:4px; color:var(--teal, #0b6d64); font-family:'IBM Plex Mono',monospace; font-size:11px; text-transform:uppercase; }"
+    },
+    {
+      "name": "Active Navigation Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "The current module in the petrol spine: a paper ticket with a teal icon tile and a mono count.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-nav-item is-active\"><span class=\"ds-nav-icon\">▦</span><span>ภาพรวมหน้างาน</span></button><button class=\"ds-nav-item\"><span class=\"ds-nav-icon\">↓</span><span>รับเข้า</span><em>1</em></button></nav>",
+      "css": ".ds-nav { display:flex; flex-direction:column; gap:3px; width:248px; padding:12px; border-radius:14px; background:var(--ink, #08262f); font-family:'Kanit',sans-serif; } .ds-nav-item { display:flex; align-items:center; gap:10px; width:100%; min-height:43px; padding:7px 10px; border:1px solid transparent; border-radius:10px; background:transparent; color:rgba(234,241,238,0.74); font-size:13px; text-align:left; cursor:pointer; } .ds-nav-item:hover { background:rgba(255,255,255,0.06); color:#fff; } .ds-nav-item.is-active { background:var(--paper, #fffdf8); color:var(--ink, #08262f); font-weight:600; } .ds-nav-icon { display:grid; place-items:center; width:27px; height:27px; border-radius:8px; background:rgba(255,255,255,0.08); font-size:12px; } .ds-nav-item.is-active .ds-nav-icon { background:var(--teal, #0b6d64); color:#fff; } .ds-nav-item em { margin-left:auto; color:rgba(234,241,238,0.55); font-family:'IBM Plex Mono',monospace; font-size:11px; font-style:normal; } .ds-nav-item.is-active em { padding:1px 6px; border-radius:999px; background:var(--teal-soft, #e2f1ec); color:var(--teal, #0b6d64); }"
+    },
+    {
+      "name": "Job Ticket Preview",
+      "kind": "custom",
+      "description": "The signature component: a paper ticket with a dark top strip, mono serial, dashed perforations, part lines, and readiness state.",
+      "html": "<article class=\"ds-ticket\"><div class=\"ds-ticket-top\"><span>BEML · HOSE ASSEMBLY</span><span>27 พ.ย. 2569</span></div><div class=\"ds-ticket-serial\"><span>รหัสงาน</span><strong>27 4M A 0</strong></div><div class=\"ds-ticket-perf\"></div><div class=\"ds-ticket-part\"><span>HOSE</span><strong>4M · HOSE SIZE No. 4 (1/4\") medium</strong><small>1 เมตร · 0°</small></div><div class=\"ds-ticket-part\"><span>FITTING 1</span><strong>A8 · SIZE No.8 FITTING FEMALE JIC</strong><small>2 ชิ้น</small></div><div class=\"ds-ticket-perf\"></div><div class=\"ds-ticket-foot\"><span>● พร้อมบันทึก</span><span>฿0</span></div></article>",
+      "css": ".ds-ticket { overflow:hidden; border:1px solid var(--line-strong, #b6bbb7); border-radius:10px; background:#fffaf0; box-shadow:0 16px 38px -24px rgba(8,38,47,0.5); font-family:'Kanit',sans-serif; color:var(--ink, #08262f); } .ds-ticket-top { display:flex; justify-content:space-between; gap:10px; padding:9px 14px; background:var(--ink, #08262f); color:rgba(234,241,238,0.62); font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.08em; } .ds-ticket-top span:first-child { color:var(--amber, #e9a51b); } .ds-ticket-serial { padding:14px; } .ds-ticket-serial span { display:block; margin-bottom:2px; color:var(--muted-2, #5c6a66); font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; } .ds-ticket-serial strong { display:block; font-family:'IBM Plex Mono',monospace; font-size:24px; font-weight:600; line-height:1.15; letter-spacing:-0.03em; } .ds-ticket-perf { margin:0 14px; border-top:1px dashed var(--line-strong, #b6bbb7); } .ds-ticket-part { display:flex; flex-direction:column; gap:1px; padding:8px 14px; border-bottom:1px dashed var(--line, #d5d7d2); } .ds-ticket-part:last-of-type { border-bottom:none; } .ds-ticket-part span { color:#6f4d00; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; } .ds-ticket-part strong { font-size:12px; font-weight:500; line-height:1.3; } .ds-ticket-part small { color:var(--muted-2, #5c6a66); font-family:'IBM Plex Mono',monospace; font-size:11px; } .ds-ticket-foot { display:flex; justify-content:space-between; gap:10px; padding:9px 14px; border-top:1px solid var(--line, #d5d7d2); color:var(--teal, #0b6d64); font-size:11px; }"
+    },
+    {
+      "name": "Stock Bin",
+      "kind": "custom",
+      "description": "A circular bin-map cell; the ring carries stock level and the center carries the short code in mono.",
+      "html": "<button class=\"ds-bin\" aria-label=\"4M คงเหลือ 59 เมตร\"><svg viewBox=\"0 0 36 36\" aria-hidden=\"true\"><circle class=\"ds-bin-track\" cx=\"18\" cy=\"18\" r=\"16\"/><circle class=\"ds-bin-arc\" cx=\"18\" cy=\"18\" r=\"16\" pathLength=\"100\" stroke-dasharray=\"49 100\"/></svg><span>4M</span></button>",
+      "css": ".ds-bin { position:relative; width:58px; height:58px; padding:0; border:none; border-radius:50%; background:none; cursor:pointer; } .ds-bin svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); } .ds-bin-track { fill:none; stroke:#e5ded2; stroke-width:3.1; } .ds-bin-arc { fill:none; stroke:var(--teal-bright, #0e8f7d); stroke-width:3.1; stroke-linecap:round; } .ds-bin > span { position:absolute; inset:11%; display:grid; place-items:center; border-radius:50%; background:var(--paper, #fffdf8); color:var(--ink, #08262f); font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:500; letter-spacing:-0.03em; } .ds-bin:hover { transform:translateY(-2px); } .ds-bin:focus-visible { outline:2px solid var(--teal, #0b6d64); outline-offset:2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Workshop Dispatch Board",
+    "overview": "This is a working surface for a store counter, not a dashboard to admire. It borrows the physical language of the shop: a dark petrol navigation spine, paper job tickets, amber stock tags, ruled forms, and a fine measurement grid that belongs to the racks. The interface stays dense and direct because a storekeeper is usually standing up, holding a part, and trying to finish a movement before the next person arrives.\n\nThe identity is inherited from BEML's existing inventory dashboard. The web version extends it into four operating stations rather than replacing it: the same bin map, the same teal/amber/red stock vocabulary, and the same Thai workshop voice, now carrying real receipts, assembly issues, and physical counts.",
+    "keyCharacteristics": [
+      "Paper surfaces on a cool workbench-gray field, never a cream page.",
+      "Deep petrol used structurally for the navigation and primary actions; teal and amber carry state.",
+      "One Thai sans for the whole interface, with IBM Plex Mono reserved for codes, quantities, dates, and figures.",
+      "Job tickets, stamps, and ruled sections instead of nested card stacks.",
+      "A strict 11px floor for functional text so the interface remains usable at arm's length."
+    ],
+    "rules": [
+      { "name": "The Paper-on-Workbench Rule", "body": "Page backgrounds are cool workbench gray; warm paper belongs to surfaces that hold content. Do not flood the page with cream.", "section": "colors" },
+      { "name": "The Semantic Only Rule", "body": "Teal, amber, and red are stock states. A button may use petrol or amber because it is a job action; the same colors never become decorative fills.", "section": "colors" },
+      { "name": "The 11px Floor Rule", "body": "Functional text never drops below 11px. Prose stays at 12px or larger. The bin map and quantity fields are not exceptions; their values are the data.", "section": "typography" },
+      { "name": "The Code Gets Mono Rule", "body": "If the user compares it character by character, it is mono. If it is a sentence, it is Kanit.", "section": "typography" }
+    ],
+    "dos": [
+      "Do keep the page workbench-gray and put warm paper only on content surfaces.",
+      "Do keep functional text at 11px minimum and prose at 12px minimum.",
+      "Do use mono for codes, quantities, dates, and print IDs.",
+      "Do show current → after stock and explicit shortage states before a movement is committed.",
+      "Do use the stamp, dashed rules, and tabular figures to make a movement feel like a shop document.",
+      "Do keep focus rings visible and the recorder name with every movement."
+    ],
+    "donts": [
+      "Don't put an eyebrow or kicker above a heading; the heading carries itself.",
+      "Don't use a cream page background; the workbench is cool gray.",
+      "Don't nest cards inside cards; use a tinted band, a rule, or a flat list row.",
+      "Don't add one-sided accent bars, gradient text, glass decoration, or hard offset shadows.",
+      "Don't use color alone to communicate stock status; every state carries a text label.",
+      "Don't use emoji or glyphs as icons; use the Font Awesome solid set in the established sizes.",
+      "Don't show fake product photography; the sheet's image paths are not web URLs. Use the code-based bin language unless real image URLs are provided."
+    ]
+  }
+}

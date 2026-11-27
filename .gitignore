@@ -1,0 +1,25 @@
+# OS / IDE
+.DS_Store
+Thumbs.db
+
+# Freebuff project metadata
+.freebuff/
+
+# App dependencies, build output, local data
+my-app/node_modules/
+my-app/.next/
+my-app/out/
+my-app/.data/
+my-app/.env*
+!my-app/.env.example
+my-app/*.tsbuildinfo
+
+# Pre-existing unused snapshots and local logs
+my-app/.app.css
+my-app/.page.html
+my-app/.dev.log
+my-app/dev.log
+
+# Impeccable review captures are working material, not shipped code
+.impeccable/review/
+my-app/.impeccable/review/
