@@ -409,7 +409,7 @@ export function AppShell() {
           </span>
           <span className="brand-copy">
             <strong>คลังอะไหล่ BEML</strong>
-            <span>HYDRAULIC HOSE · PRINTCHECK</span>
+            <span>HOSE · PRINTCHECK</span>
           </span>
         </div>
 
@@ -425,7 +425,11 @@ export function AppShell() {
             <span className={cx("mode-dot", `mode-dot-${modeDot}`)} aria-hidden="true" />
             <div>
               <strong>{modeLabel}</strong>
-              <span>{data ? `ซิงก์ ${timeAgo(data.meta.lastUpdated)}` : "กำลังตรวจสอบข้อมูล"}</span>
+              <span>
+                {data
+                  ? `${mode === "live" ? "ซิงก์" : "อัปเดต"} ${timeAgo(data.meta.lastUpdated)}`
+                  : "กำลังตรวจสอบข้อมูล"}
+              </span>
             </div>
           </div>
 

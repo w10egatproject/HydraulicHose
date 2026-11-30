@@ -258,7 +258,7 @@ The signature component. A paper preview with a dark "BEML · HOSE ASSEMBLY" top
 
 ### Stock Bin
 
-The bin map is a 58px-minimum circular cell with a 3.1px progress arc around a paper center. The ring carries state by color and the center carries the short code in 11px mono. A small teal dot means an incoming order is pending. The full item name and quantity live in the tooltip and accessible label.
+The bin map is a 58px-minimum circular cell with a 3.1px progress arc around a paper center. The ring carries state by color, a visible corner glyph carries the same state without color (`!` low, `×` out), and the center carries the short code in 11px mono. A small teal dot means an incoming order is pending. The full item name and quantity live in the tooltip and accessible label.
 
 ### Count Sheet
 

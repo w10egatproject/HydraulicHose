@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import type { InventoryItem, StockStatus } from "../_lib/types";
+import type { InventoryItem, OutputRecord, StockStatus } from "../_lib/types";
 import {
   cx,
   formatMoney,
@@ -39,6 +39,33 @@ function weekdayLabel(): string {
     year: "numeric",
     timeZone: "Asia/Bangkok",
   }).format(new Date());
+}
+
+function outputStockAfter(output: OutputRecord, inventory: InventoryItem[]) {
+  const requested = [
+    { code: output.hoseCode, qty: output.hoseQty },
+    { code: output.fitting1Code, qty: output.fitting1Qty },
+    { code: output.fitting2Code, qty: output.fitting2Qty },
+    { code: output.sleeveCode, qty: output.sleeveQty },
+  ].filter((part) => part.code && part.qty > 0);
+
+  const grouped = new Map<string, { short: string; qty: number; unit: string; balance: number }>();
+  requested.forEach((part) => {
+    const item = inventory.find((candidate) => candidate.code === part.code);
+    if (!item) return;
+    const previous = grouped.get(item.code);
+    if (previous) {
+      previous.qty += part.qty;
+    } else {
+      grouped.set(item.code, {
+        short: item.short,
+        qty: part.qty,
+        unit: item.unit,
+        balance: item.balance,
+      });
+    }
+  });
+  return [...grouped.values()];
 }
 
 export function DashboardView({
@@ -110,15 +137,21 @@ export function DashboardView({
   }, [inventory, searchTerm, selectedSystem, statusFilter]);
 
   const attention = useMemo(() => {
-    return [...inventory]
-      .filter((item) => item.status !== "Normal")
-      .sort((a, b) => {
-        const rank = (item: InventoryItem) => (item.status === "Out" ? 0 : 1);
-        if (rank(a) !== rank(b)) return rank(a) - rank(b);
-        return a.balance - b.balance;
-      })
-      .slice(0, 7);
+    const urgent = inventory
+      .filter((item) => item.status === "Out")
+      .sort((a, b) => a.balance - b.balance)
+      .slice(0, 3);
+    const near = inventory
+      .filter((item) => item.status === "Low")
+      .sort((a, b) => a.balance - b.balance)
+      .slice(0, 4);
+    return [...urgent, ...near];
   }, [inventory]);
+
+  const lastOutputStock = useMemo(
+    () => (lastOutput ? outputStockAfter(lastOutput, inventory) : []),
+    [lastOutput, inventory],
+  );
 
   const resetFilters = () => {
     setSearchTerm("");
@@ -145,7 +178,7 @@ export function DashboardView({
             </span>
             <span className="head-fact">
               <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" />
-              ซิงก์ {data.meta.lastUpdated ? timeAgo(data.meta.lastUpdated) : "—"}
+              อัปเดต {data.meta.lastUpdated ? timeAgo(data.meta.lastUpdated) : "—"}
             </span>
             <span className={cx("head-fact", stats.out > 0 && "head-fact-warn")}>
               <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
@@ -281,6 +314,20 @@ export function DashboardView({
                     {lastOutput.department || "ไม่ระบุแผนก"} · {lastOutput.workOrder || "ไม่ระบุ W/O"} ·{" "}
                     {lastOutput.recorder}
                   </span>
+                  {lastOutputStock.length > 0 ? (
+                    <div className="mini-impact" aria-label="สต็อกคงเหลือหลังตัดงานล่าสุด">
+                      <span className="mini-impact-label">คงเหลือหลังตัด</span>
+                      {lastOutputStock.map((part) => (
+                        <span key={part.short} className="mini-impact-item">
+                          <code>{part.short}</code>
+                          <em>−{formatNumber(part.qty)}</em>
+                          <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                          <strong>{formatNumber(part.balance)}</strong>
+                          <small>{part.unit}</small>
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </>
               ) : (
                 <span className="lane-empty">ยังไม่มีงานประกอบวันนี้ — เปิดงานแรกได้เลย</span>
@@ -297,33 +344,21 @@ export function DashboardView({
       <div className="dashboard-middle">
         <div className="dashboard-left">
         <div className="metric-strip" role="group" aria-label="สรุปคลัง">
-          <button
-            type="button"
-            className={cx("metric", statusFilter === null && "is-active")}
-            onClick={() => setStatusFilter(null)}
-          >
+          <div className="metric">
             <span className="metric-label">รายการทั้งหมด</span>
             <strong>{formatNumber(stats.total)}</strong>
             <span className="metric-foot">ในคลัง Hose / Fitting / Sleeve</span>
-          </button>
-          <button
-            type="button"
-            className={cx("metric metric-low", statusFilter === "Low" && "is-active")}
-            onClick={() => setStatusFilter(statusFilter === "Low" ? null : "Low")}
-          >
+          </div>
+          <div className="metric metric-low">
             <span className="metric-label">ต่ำกว่า MIN</span>
             <strong>{formatNumber(stats.low)}</strong>
             <span className="metric-foot">{stats.lowPct}% ของทั้งหมด</span>
-          </button>
-          <button
-            type="button"
-            className={cx("metric metric-out", statusFilter === "Out" && "is-active")}
-            onClick={() => setStatusFilter(statusFilter === "Out" ? null : "Out")}
-          >
+          </div>
+          <div className="metric metric-out">
             <span className="metric-label">หมดคลัง</span>
             <strong>{formatNumber(stats.out)}</strong>
             <span className="metric-foot">ต้องสั่งหรือนับซ้ำ</span>
-          </button>
+          </div>
           <div className="metric metric-value">
             <span className="metric-label">มูลค่าคงเหลือ</span>
             <strong className="metric-money">฿{formatMoney(stats.stockValue)}</strong>
@@ -415,7 +450,9 @@ export function DashboardView({
             </div>
             <span className="attention-count">{formatNumber(attentionCount)}</span>
           </div>
-          <p className="attention-desc">ต่ำกว่า MIN หรือหมด — เปิดรายการเพื่อจัดการ</p>
+          <p className="attention-desc">
+            แสดง {formatNumber(attention.length)} จาก {formatNumber(attentionCount)} รายการ — แตะเพื่อจัดการ
+          </p>
           <ul className="attention-list">
             {attention.length > 0 ? (
               attention.map((item) => (
@@ -460,34 +497,59 @@ export function DashboardView({
             }
           />
           <div className="map-toolbar">
-            <div className="chip-row" role="group" aria-label="กรองหมวด">
-              <button
-                type="button"
-                className={cx("beml-chip", selectedSystem === "ALL" && "is-active")}
-                onClick={() => setSelectedSystem("ALL")}
-              >
-                ทั้งหมด <em>{inventory.length}</em>
-              </button>
-              {systems.map(([system, count]) => (
+            <div className="map-filters">
+              <div className="chip-row" role="group" aria-label="กรองหมวด">
                 <button
                   type="button"
-                  key={system}
-                  className={cx("beml-chip", selectedSystem === system && "is-active")}
-                  onClick={() => setSelectedSystem(selectedSystem === system ? "ALL" : system)}
+                  className={cx("beml-chip", selectedSystem === "ALL" && "is-active")}
+                  onClick={() => setSelectedSystem("ALL")}
                 >
-                  {system.replace(" (สายไฮดรอลิก)", "").replace(" (ปลอกย้ำ)", "")} <em>{count}</em>
+                  ทั้งหมด <em>{inventory.length}</em>
                 </button>
-              ))}
+                {systems.map(([system, count]) => (
+                  <button
+                    type="button"
+                    key={system}
+                    className={cx("beml-chip", selectedSystem === system && "is-active")}
+                    onClick={() => setSelectedSystem(selectedSystem === system ? "ALL" : system)}
+                  >
+                    {system.replace(" (สายไฮดรอลิก)", "").replace(" (ปลอกย้ำ)", "")} <em>{count}</em>
+                  </button>
+                ))}
+              </div>
+              <div className="chip-row chip-row-status" role="group" aria-label="กรองสถานะ">
+                <button
+                  type="button"
+                  className={cx("beml-chip beml-chip-status", statusFilter === null && "is-active")}
+                  onClick={() => setStatusFilter(null)}
+                >
+                  ทุกสถานะ
+                </button>
+                <button
+                  type="button"
+                  className={cx("beml-chip beml-chip-status", statusFilter === "Low" && "is-active")}
+                  onClick={() => setStatusFilter(statusFilter === "Low" ? null : "Low")}
+                >
+                  ใกล้หมด <em>{stats.low}</em>
+                </button>
+                <button
+                  type="button"
+                  className={cx("beml-chip beml-chip-status", statusFilter === "Out" && "is-active")}
+                  onClick={() => setStatusFilter(statusFilter === "Out" ? null : "Out")}
+                >
+                  หมด <em>{stats.out}</em>
+                </button>
+              </div>
             </div>
-            <div className="map-legend" aria-label="คำอธิบายสี">
+            <div className="map-legend" aria-label="คำอธิบายสีและสัญลักษณ์">
               <span>
                 <i className="dot dot-normal" aria-hidden="true" /> ปกติ
               </span>
               <span>
-                <i className="dot dot-low" aria-hidden="true" /> ใกล้หมด
+                <i className="legend-flag legend-low" aria-hidden="true">!</i> ใกล้หมด
               </span>
               <span>
-                <i className="dot dot-out" aria-hidden="true" /> หมด
+                <i className="legend-flag legend-out" aria-hidden="true">×</i> หมด
               </span>
               <span>
                 <i className="dot dot-incoming" aria-hidden="true" /> รอรับของ
@@ -540,6 +602,11 @@ export function DashboardView({
                   <span className={cx("bin-fill", isOut && "out", isLow && "low")}>
                     <span className="bin-label">{item.short}</span>
                   </span>
+                  {isLow ? (
+                    <span className="bin-status-flag bin-status-low" aria-hidden="true">!</span>
+                  ) : isOut ? (
+                    <span className="bin-status-flag bin-status-out" aria-hidden="true">×</span>
+                  ) : null}
                   {item.incoming > 0 ? <span className="bin-dot" aria-hidden="true" /> : null}
                   <span className="sr-only">
                     {statusLabel(item.status)} · {formatNumber(item.balance)} {item.unit}

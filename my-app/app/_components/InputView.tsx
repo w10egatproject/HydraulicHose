@@ -152,7 +152,7 @@ export function InputView({
     <div className="view-stack">
       <PageHead
         title="รับของเข้าคลัง"
-        description="รับ Hose, Fitting หรือ Sleeve — ปรับยอดคงเหลือและมูลค่าในชีตทันที"
+        description="รับ Hose, Fitting หรือ Sleeve — ปรับยอดคงเหลือและมูลค่าในระบบทันที"
         meta={
           <>
             <span className="head-fact">

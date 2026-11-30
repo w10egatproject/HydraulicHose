@@ -41,8 +41,6 @@ function statusRank(status: StockStatus): number {
 
 export function InventoryView({
   data,
-  recorder,
-  setRecorder,
   submitMovement,
   searchInputRef,
   onStartReceive,
@@ -734,19 +732,6 @@ export function InventoryView({
                     onChange={(event) => setNewItem((current) => ({ ...current, location: event.target.value }))}
                     placeholder="เช่น C4"
                   />
-                </Field>
-                <Field label="ผู้บันทึก" htmlFor="new-recorder" className="field-span-2" required>
-                  <div className="recorder-input">
-                    <i className="fa-solid fa-user-pen" aria-hidden="true" />
-                    <input
-                      id="new-recorder"
-                      className="input"
-                      value={recorder}
-                      onChange={(event) => setRecorder(event.target.value)}
-                      placeholder="ชื่อผู้บันทึก"
-                      autoComplete="name"
-                    />
-                  </div>
                 </Field>
               </div>
               <div className="drawer-actions">

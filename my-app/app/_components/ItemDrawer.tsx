@@ -43,6 +43,7 @@ export function ItemDrawer({
   onAssemble,
 }: ItemDrawerProps) {
   const [barcodeFailed, setBarcodeFailed] = useState(false);
+  const [barcodeLoading, setBarcodeLoading] = useState(true);
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -209,20 +210,32 @@ export function ItemDrawer({
               <span>บาร์โค้ดสำหรับติดชั้นวาง</span>
               <span>{item.code}</span>
             </div>
-            {!barcodeFailed ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={barcodeSrc}
-                alt={`บาร์โค้ด ${item.code}`}
-                className="barcode-image"
-                onError={() => setBarcodeFailed(true)}
-              />
-            ) : (
-              <div className="barcode-fallback">
-                <span>{item.code}</span>
-                <small>โหลดภาพบาร์โค้ดไม่ได้ — ใช้รหัสด้านบนแทน</small>
-              </div>
-            )}
+            <div className="barcode-frame">
+              {barcodeLoading && !barcodeFailed ? (
+                <div className="barcode-loading" aria-live="polite">
+                  <i className="fa-solid fa-circle-notch is-spinning" aria-hidden="true" /> กำลังโหลดบาร์โค้ด…
+                </div>
+              ) : null}
+              {!barcodeFailed ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={barcodeSrc}
+                  alt={`บาร์โค้ด ${item.code}`}
+                  className={cx("barcode-image", barcodeLoading && "is-loading")}
+                  onLoad={() => setBarcodeLoading(false)}
+                  onError={() => {
+                    setBarcodeLoading(false);
+                    setBarcodeFailed(true);
+                  }}
+                />
+              ) : (
+                <div className="barcode-fallback">
+                  <span>{item.code}</span>
+                  <small>โหลดภาพบาร์โค้ดไม่ได้ — ใช้รหัสด้านบนแทน</small>
+                </div>
+              )}
+            </div>
+            <span className="barcode-code-line">{item.code}</span>
           </div>
 
           {item.note || item.action !== "-" ? (
