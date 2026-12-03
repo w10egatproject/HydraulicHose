@@ -122,7 +122,7 @@ function BrandGlyph() {
   );
 }
 
-function MobileRecorder({
+function RecorderField({
   recorder,
   setRecorder,
 }: {
@@ -144,9 +144,9 @@ function MobileRecorder({
   );
 }
 
-export function AppShell() {
-  const [data, setData] = useState<AppData | null>(null);
-  const [loading, setLoading] = useState(true);
+export function AppShell({ initialData }: { initialData?: AppData } = {}) {
+  const [data, setData] = useState<AppData | null>(initialData ?? null);
+  const [loading, setLoading] = useState(!initialData);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const view = useSyncExternalStore(subscribeView, readHashView, () => "dashboard" as ViewKey);
@@ -182,17 +182,19 @@ export function AppShell() {
   }, []);
 
   useEffect(() => {
-    const firstLoad = window.setTimeout(() => {
-      void loadData(true);
-    }, 0);
+    const firstLoad = initialData
+      ? null
+      : window.setTimeout(() => {
+          void loadData(true);
+        }, 0);
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible") void loadData(false);
     }, 90_000);
     return () => {
-      window.clearTimeout(firstLoad);
+      if (firstLoad) window.clearTimeout(firstLoad);
       window.clearInterval(interval);
     };
-  }, [loadData]);
+  }, [loadData, initialData]);
 
   useEffect(() => {
     if (!toast) return;
@@ -388,11 +390,13 @@ export function AppShell() {
       onClick={() => navigate(item.key)}
       aria-current={view === item.key ? "page" : undefined}
       title={item.label}
+      aria-label={item.label}
     >
       <span className="nav-icon" aria-hidden="true">
         <i className={`fa-solid ${item.icon}`} />
       </span>
-      <span className="nav-label">{item.label}</span>
+      <span className="nav-label nav-label-full">{item.label}</span>
+      <span className="nav-label nav-label-short">{item.short}</span>
       {navCounts[item.key] !== undefined ? (
         <span className="nav-count">{formatNumber(navCounts[item.key] ?? 0)}</span>
       ) : null}
@@ -402,7 +406,7 @@ export function AppShell() {
   return (
     <>
     <div className="app-frame">
-      <aside className="sidebar">
+      <header className="app-header">
         <div className="brand">
           <span className="brand-mark">
             <BrandGlyph />
@@ -413,52 +417,27 @@ export function AppShell() {
           </span>
         </div>
 
-        <nav className="sidebar-nav" aria-label="เมนูหลัก">
-          <span className="nav-section-title">งานประจำวัน</span>
-          {navItemMarkup.filter((_, index) => index < 3)}
-          <span className="nav-section-title nav-section-stock">คลังและตรวจสอบ</span>
-          {navItemMarkup.filter((_, index) => index >= 3)}
+        <nav className="app-nav" aria-label="เมนูหลัก">
+          <div className="nav-group" role="group" aria-label="งานประจำวัน">
+            {navItemMarkup.slice(0, 3)}
+          </div>
+          <span className="nav-divider" aria-hidden="true" />
+          <div className="nav-group" role="group" aria-label="คลังและตรวจสอบ">
+            {navItemMarkup.slice(3)}
+          </div>
         </nav>
 
-        <div className="sidebar-foot">
-          <div className="sync-block">
-            <span className={cx("mode-dot", `mode-dot-${modeDot}`)} aria-hidden="true" />
-            <div>
-              <strong>{modeLabel}</strong>
-              <span>
-                {data
-                  ? `${mode === "live" ? "ซิงก์" : "อัปเดต"} ${timeAgo(data.meta.lastUpdated)}`
-                  : "กำลังตรวจสอบข้อมูล"}
-              </span>
-            </div>
-          </div>
-
-          <label className="recorder-edit">
-            <span>ผู้บันทึก</span>
-            <div>
-              <i className="fa-solid fa-user-pen" aria-hidden="true" />
-              <input
-                value={recorder}
-                onChange={(event) => setRecorder(event.target.value)}
-                placeholder="ระบุชื่อผู้บันทึก"
-                autoComplete="name"
-                maxLength={80}
-              />
-            </div>
-          </label>
-
-          <div className="sidebar-links">
-            {data?.meta.sheetUrl ? (
-              <a href={data.meta.sheetUrl} target="_blank" rel="noreferrer">
-                เปิด Google Sheet <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
-              </a>
-            ) : null}
-            <button type="button" onClick={() => setSetupOpen(true)}>
-              วิธีเชื่อมชีต <i className="fa-solid fa-circle-question" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </aside>
+        <button
+          type="button"
+          className={cx("mode-chip", `mode-chip-${modeDot}`)}
+          onClick={() => (mode === "live" ? window.open(data?.meta.sheetUrl, "_blank") : setSetupOpen(true))}
+          title={modeTitle}
+          aria-label={modeLabel}
+        >
+          <span className={cx("mode-dot", `mode-dot-${modeDot}`)} aria-hidden="true" />
+          <span className="mode-label">{modeLabel}</span>
+        </button>
+      </header>
 
       <div className="workspace-wrap">
         <header className="topbar">
@@ -468,17 +447,30 @@ export function AppShell() {
             <strong>{VIEW_TITLES[view]}</strong>
           </div>
           <div className="topbar-actions">
-            <button
-              type="button"
-              className={cx("mode-chip", `mode-chip-${modeDot}`)}
-              onClick={() => (mode === "live" ? window.open(data?.meta.sheetUrl, "_blank") : setSetupOpen(true))}
-              title={modeTitle}
-              aria-label={modeLabel}
-            >
-              <span className={cx("mode-dot", `mode-dot-${modeDot}`)} aria-hidden="true" />
-              <span className="mode-label">{modeLabel}</span>
-            </button>
-            <MobileRecorder recorder={recorder} setRecorder={setRecorder} />
+            <RecorderField recorder={recorder} setRecorder={setRecorder} />
+            <div className="topbar-links">
+              {data?.meta.sheetUrl ? (
+                <a
+                  href={data.meta.sheetUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="topbar-link"
+                  title="เปิด Google Sheet"
+                  aria-label="เปิด Google Sheet"
+                >
+                  <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+                </a>
+              ) : null}
+              <button
+                type="button"
+                className="topbar-link"
+                onClick={() => setSetupOpen(true)}
+                title="วิธีเชื่อมชีต"
+                aria-label="วิธีเชื่อมชีต"
+              >
+                <i className="fa-solid fa-circle-question" aria-hidden="true" />
+              </button>
+            </div>
             <button
               type="button"
               className="refresh-button"

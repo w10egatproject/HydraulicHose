@@ -120,11 +120,38 @@ export async function getAppData(): Promise<AppData> {
       if (outputsResult.status === "rejected") warnings.push("ประวัติประกอบโหลดไม่ครบ");
       if (countsResult.status === "rejected") warnings.push("ประวัตินับสต็อกโหลดไม่ครบ");
 
+      // The shared Input/Output tabs also contain legacy BEML records. The
+      // hose store only shows movements for parts that exist in Inventory.
+      const itemByAnyCode = new Map<string, InventoryItem>();
+      inventory.forEach((item) => {
+        [item.code, item.short, item.pn].filter(Boolean).forEach((key) => itemByAnyCode.set(key, item));
+      });
+      const inputs =
+        inputsResult.status === "fulfilled"
+          ? inputsResult.value
+              .map((record) => {
+                const item = itemByAnyCode.get(record.itemCode) || itemByAnyCode.get(record.itemShort);
+                if (!item) return null;
+                return {
+                  ...record,
+                  itemCode: item.code,
+                  itemShort: item.short,
+                  itemName: item.name,
+                  unit: record.unit || item.unit,
+                };
+              })
+              .filter((record): record is NonNullable<typeof record> => Boolean(record))
+          : [];
+      const outputs =
+        outputsResult.status === "fulfilled"
+          ? outputsResult.value.filter((record) => itemByAnyCode.has(record.hoseCode))
+          : [];
+
       return {
         status: "success",
         inventory,
-        inputs: inputsResult.status === "fulfilled" ? inputsResult.value : [],
-        outputs: outputsResult.status === "fulfilled" ? outputsResult.value : [],
+        inputs,
+        outputs,
         counts: countsResult.status === "fulfilled" ? countsResult.value : [],
         meta: {
           mode: "live",

@@ -41,6 +41,32 @@ function weekdayLabel(): string {
   }).format(new Date());
 }
 
+function StatusMark({ status }: { status: "Low" | "Out" }) {
+  return (
+    <span
+      className={cx("status-mark", status === "Low" ? "status-mark-low" : "status-mark-out")}
+      aria-hidden="true"
+    >
+      {status === "Low" ? (
+        <svg viewBox="0 0 10 10">
+          <rect x="4.2" y="1.4" width="1.6" height="4.6" rx="0.8" fill="currentColor" />
+          <circle cx="5" cy="8" r="1" fill="currentColor" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 10 10">
+          <path
+            d="M2.2 2.2l5.6 5.6M7.8 2.2l-5.6 5.6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 function outputStockAfter(output: OutputRecord, inventory: InventoryItem[]) {
   const requested = [
     { code: output.hoseCode, qty: output.hoseQty },
@@ -448,7 +474,12 @@ export function DashboardView({
             <div>
               <h2 id="attention-title">ต้องจัดการ</h2>
             </div>
-            <span className="attention-count">{formatNumber(attentionCount)}</span>
+            <div className="attention-head-side">
+              <button type="button" className="attention-open" onClick={() => onNavigate("inventory")}>
+                ดูทั้งหมด <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+              </button>
+              <span className="attention-count">{formatNumber(attentionCount)}</span>
+            </div>
           </div>
           <p className="attention-desc">
             แสดง {formatNumber(attention.length)} จาก {formatNumber(attentionCount)} รายการ — แตะเพื่อจัดการ
@@ -473,9 +504,6 @@ export function DashboardView({
               <li className="attention-empty">ทุกรายการอยู่ในเกณฑ์ปกติ</li>
             )}
           </ul>
-          <button type="button" className="attention-all" onClick={() => onNavigate("inventory")}>
-            เปิดคลังอะไหล่ทั้งหมด <i className="fa-solid fa-arrow-right" aria-hidden="true" />
-          </button>
         </aside>
       </div>
 
@@ -546,10 +574,10 @@ export function DashboardView({
                 <i className="dot dot-normal" aria-hidden="true" /> ปกติ
               </span>
               <span>
-                <i className="legend-flag legend-low" aria-hidden="true">!</i> ใกล้หมด
+                <StatusMark status="Low" /> ใกล้หมด
               </span>
               <span>
-                <i className="legend-flag legend-out" aria-hidden="true">×</i> หมด
+                <StatusMark status="Out" /> หมด
               </span>
               <span>
                 <i className="dot dot-incoming" aria-hidden="true" /> รอรับของ
@@ -602,11 +630,7 @@ export function DashboardView({
                   <span className={cx("bin-fill", isOut && "out", isLow && "low")}>
                     <span className="bin-label">{item.short}</span>
                   </span>
-                  {isLow ? (
-                    <span className="bin-status-flag bin-status-low" aria-hidden="true">!</span>
-                  ) : isOut ? (
-                    <span className="bin-status-flag bin-status-out" aria-hidden="true">×</span>
-                  ) : null}
+                  {isLow ? <StatusMark status="Low" /> : isOut ? <StatusMark status="Out" /> : null}
                   {item.incoming > 0 ? <span className="bin-dot" aria-hidden="true" /> : null}
                   <span className="sr-only">
                     {statusLabel(item.status)} · {formatNumber(item.balance)} {item.unit}

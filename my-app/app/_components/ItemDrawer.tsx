@@ -163,6 +163,13 @@ export function ItemDrawer({
             {item.location ? <span className="item-location">ที่ตั้ง {item.location}</span> : null}
           </div>
 
+          {item.image ? (
+            <div className="item-photo">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.image} alt={item.name} loading="lazy" />
+            </div>
+          ) : null}
+
           <div className="item-stats">
             <div className="item-stat item-stat-main">
               <span>คงเหลือ</span>

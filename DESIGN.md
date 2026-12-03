@@ -126,7 +126,7 @@ components:
 
 **Creative North Star: "The Workshop Dispatch Board"**
 
-This is a working surface for a store counter, not a dashboard to admire. It borrows the physical language of the shop: a dark petrol navigation spine, paper job tickets, amber stock tags, ruled forms, and a fine measurement grid that belongs to the racks. The interface stays dense and direct because a storekeeper is usually standing up, holding a part, and trying to finish a movement before the next person arrives.
+This is a working surface for a store counter, not a dashboard to admire. It borrows the physical language of the shop: a dark petrol masthead, paper job tickets, amber stock tags, ruled forms, and a fine measurement grid that belongs to the racks. The interface stays dense and direct because a storekeeper is usually standing up, holding a part, and trying to finish a movement before the next person arrives.
 
 The identity is inherited from BEML's existing inventory dashboard. The web version extends it into four operating stations rather than replacing it: the same bin map, the same teal/amber/red stock vocabulary, and the same Thai workshop voice, now carrying real receipts, assembly issues, and physical counts.
 
@@ -143,7 +143,7 @@ The palette is a workshop material palette: petrol ink for structure, cool gray 
 
 ### Primary
 
-- **Petrol Ink** (#08262f): the left navigation spine, primary buttons, dispatch headers, dark summary cards, and the strongest text. It is the room's structure, not an accent.
+- **Petrol Ink** (#08262f): the navigation masthead, primary buttons, dispatch headers, dark summary cards, and the strongest text. It is the room's structure, not an accent.
 - **Petrol Deep** (#103b46): hover and pressed states for petrol surfaces, plus secondary dark headers.
 
 ### Secondary
@@ -193,7 +193,7 @@ The palette is a workshop material palette: petrol ink for structure, cool gray 
 
 ## Layout
 
-A 248px petrol sidebar holds brand, module navigation, sync state, and the recorder on desktop. Below 1100px it becomes an 84px icon rail with the recorder moving to the top bar. At 820px it becomes a top brand strip and the navigation moves to a fixed five-item bottom bar; the top bar remains sticky for the recorder and sync state.
+A sticky petrol masthead spans the top with the brand, the five operating stations, and the connection mode. Below 1180px the stations switch to short labels; below 1100px the brand subline and nav padding tighten; below 980px the brand wordmark and station counts drop. At 820px the masthead becomes a compact brand strip and the navigation moves to a fixed five-item bottom bar. A slim paper utility strip beneath carries the breadcrumb, recorder, sheet/setup links, and sync timestamp; it is sticky on mobile.
 
 The workspace is a max-width 1600px paper field with 22–28px gutters and a 16px vertical rhythm. Operational pages use a two-column layout: a wide working surface and a narrower reference column (history, ticket preview, or last count). The dashboard pairs a full-width dispatch board with a metrics/activity and attention row, then the bin map and health column. Layout changes are structural; type sizes do not fluidly shrink.
 
@@ -247,10 +247,10 @@ Stamps are the only intentionally rotated element (a 1.5° tilt) and carry opera
 
 ### Navigation
 
-- **Desktop:** petrol spine, 248px; white active item with a teal icon tile and a mono count.
-- **Tablet:** 84px rail; icons only, counts hidden, recorder moves to the top bar.
-- **Mobile:** fixed five-item bottom bar, 60px plus safe area; 11px labels and a 14px icon; active state uses amber.
-- **Top bar:** breadcrumb in mono, mode chip, recorder, and sync timestamp. It is sticky on mobile and sits above the workbench grid.
+- **Desktop:** sticky petrol masthead; brand at the left, station tabs across the bar, and the connection chip at the right. The active station is a white tab with a teal icon tile and a mono count.
+- **Compact:** below 1180px short station labels; below 980px the brand wordmark and counts drop; the connection chip stays in the masthead.
+- **Mobile:** compact brand strip with the connection dot; fixed five-item bottom bar, 60px plus safe area; 11px labels and a 14px icon; active state uses amber.
+- **Utility strip:** breadcrumb, recorder, sheet/setup links, and sync timestamp on paper beneath the masthead. It is sticky on mobile.
 
 ### Job Ticket
 

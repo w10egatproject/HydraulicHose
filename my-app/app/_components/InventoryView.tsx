@@ -54,6 +54,7 @@ export function InventoryView({
   const [status, setStatus] = useState<StockStatus | null>(null);
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  const [viewMode, setViewMode] = useState<"list" | "table">("list");
   const [addOpen, setAddOpen] = useState(false);
   const [addSaving, setAddSaving] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
@@ -263,7 +264,7 @@ export function InventoryView({
             <button type="button" className="btn btn-ghost" onClick={exportCsv}>
               <i className="fa-solid fa-file-csv" aria-hidden="true" /> ส่งออก CSV
             </button>
-            <button type="button" className="btn btn-secondary" onClick={() => setAddOpen(true)}>
+            <button type="button" className="btn btn-secondary inventory-add-button" onClick={() => setAddOpen(true)}>
               <i className="fa-solid fa-plus" aria-hidden="true" /> เพิ่มรายการ
             </button>
             <button type="button" className="btn btn-primary" onClick={() => onNavigate("printcheck")}>
@@ -315,8 +316,32 @@ export function InventoryView({
       <section className="surface inventory-panel">
         <PanelHead
           title="รายการอะไหล่ทั้งหมด"
-          subtitle="คลิกแถวเพื่อเปิดรายละเอียด · ใช้ปุ่มท้ายแถวเพื่อรับเข้าหรือเปิดงาน"
-          actions={<span className="panel-count">{formatNumber(filtered.length)} / {formatNumber(inventory.length)}</span>}
+          subtitle="คลิกแถวเพื่อเปิดรายละเอียด · ใช้ปุ่มดินสอเพื่อแก้ไขรายการ"
+          actions={
+            <div className="inventory-panel-tools">
+              <span className="panel-count">
+                {formatNumber(filtered.length)} / {formatNumber(inventory.length)}
+              </span>
+              <div className="inventory-view-switch" role="group" aria-label="รูปแบบการแสดงผล">
+                <button
+                  type="button"
+                  className={cx(viewMode === "list" && "is-active")}
+                  aria-pressed={viewMode === "list"}
+                  onClick={() => setViewMode("list")}
+                >
+                  <i className="fa-solid fa-list" aria-hidden="true" /> รายการ
+                </button>
+                <button
+                  type="button"
+                  className={cx(viewMode === "table" && "is-active")}
+                  aria-pressed={viewMode === "table"}
+                  onClick={() => setViewMode("table")}
+                >
+                  <i className="fa-solid fa-table-cells-large" aria-hidden="true" /> ตาราง
+                </button>
+              </div>
+            </div>
+          }
         />
         <div className="inventory-toolbar">
           <SearchField
@@ -383,6 +408,67 @@ export function InventoryView({
           ) : null}
         </div>
 
+        {viewMode === "list" ? (
+          <div className="inventory-ledger">
+            {filtered.map((item) => (
+              <div
+                key={item.code}
+                className={cx(
+                  "ledger-row",
+                  item.status === "Low" && "is-low",
+                  item.status === "Out" && "is-out",
+                )}
+              >
+                <button
+                  type="button"
+                  className="ledger-open"
+                  onClick={() => onSelectItem(item)}
+                  title={`${item.name} — ${formatNumber(item.balance)} ${item.unit}`}
+                >
+                  <ItemThumb item={item} />
+                  <span className="ledger-main">
+                    <span className="ledger-name">{item.name}</span>
+                    <span className="ledger-meta">
+                      {item.code} · {item.system}
+                    </span>
+                  </span>
+                </button>
+                <span className="ledger-qty">
+                  <strong>{formatNumber(item.balance)}</strong>
+                  <small>{item.unit}</small>
+                  {item.status !== "Normal" ? <em>{statusLabel(item.status)}</em> : null}
+                </span>
+                <span className="ledger-state">
+                  <StatusBadge status={item.status} compact />
+                </span>
+                <button
+                  type="button"
+                  className="ledger-edit"
+                  onClick={() => onSelectItem(item)}
+                  aria-label={`เปิดรายละเอียดและแก้ไข ${item.name}`}
+                  title="รายละเอียด / แก้ไข"
+                >
+                  <i className="fa-solid fa-pencil" aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+            {filtered.length === 0 ? (
+              <EmptyState
+                icon="fa-magnifying-glass"
+                title="ไม่พบรายการอะไหล่"
+                description="ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง"
+                action={
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
+                    ล้างตัวกรอง
+                  </button>
+                }
+              />
+            ) : null}
+          </div>
+        ) : null}
+
+        {viewMode === "table" ? (
+          <>
         <div className="table-scroll inventory-table-wrap">
           <table className="data-table inventory-table">
             <thead>
@@ -596,7 +682,19 @@ export function InventoryView({
             />
           ) : null}
         </div>
+          </>
+        ) : null}
       </section>
+
+      <button
+        type="button"
+        className="inventory-fab"
+        onClick={() => setAddOpen(true)}
+        aria-label="เพิ่มรายการอะไหล่"
+        title="เพิ่มรายการอะไหล่"
+      >
+        <i className="fa-solid fa-plus" aria-hidden="true" />
+      </button>
 
       {addOpen ? (
         <div className="drawer-backdrop" onClick={() => setAddOpen(false)}>
@@ -771,5 +869,29 @@ function SortMark({
       className={cx("fa-solid", direction === "asc" ? "fa-sort-up" : "fa-sort-down", "sort-mark is-active")}
       aria-hidden="true"
     />
+  );
+}
+
+function ItemThumb({ item }: { item: InventoryItem }) {
+  const [failed, setFailed] = useState(false);
+  const icon = item.system.includes("Hose")
+    ? "fa-route"
+    : item.system.includes("Sleeve")
+      ? "fa-ring"
+      : "fa-link";
+
+  if (item.image && !failed) {
+    return (
+      <span className="ledger-thumb">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={item.image} alt="" loading="lazy" onError={() => setFailed(true)} />
+      </span>
+    );
+  }
+
+  return (
+    <span className="ledger-thumb ledger-thumb-fallback" aria-hidden="true">
+      <i className={`fa-solid ${icon}`} />
+    </span>
   );
 }

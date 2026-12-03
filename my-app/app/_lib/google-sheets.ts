@@ -118,10 +118,14 @@ export function parseSheetDate(value: string): string {
   return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
 }
 
-function absoluteOrEmpty(value: string): string {
-  if (/^https?:\/\//i.test(value)) return value;
-  if (value.startsWith("data:image/")) return value;
-  return "";
+function sheetImageUrl(value: string, kind: "inventory" | "output"): string {
+  const text = String(value ?? "").trim();
+  if (/^https?:\/\//i.test(text) || text.startsWith("data:image/")) return text;
+  if (!text) return "";
+  const file = text.replace(/\\/g, "/").split("/").pop() || "";
+  if (!file) return "";
+  const base = file.replace(/\.[^.]+$/, "");
+  return `/${kind === "inventory" ? "inventory-images" : "output-images"}/${encodeURIComponent(base)}.webp`;
 }
 
 export function normalizeInventoryRows(raw: string[][]): InventoryItem[] {
@@ -188,7 +192,7 @@ export function normalizeInventoryRows(raw: string[][]): InventoryItem[] {
       po: "",
       shop: "",
       barcode: cell(row, idx.barcode),
-      image: absoluteOrEmpty(cell(row, idx.image)),
+      image: sheetImageUrl(cell(row, idx.image), "inventory"),
       location: cell(row, idx.location),
       status: statusFromBalance(balance, min),
     });
@@ -336,7 +340,7 @@ export async function readOutputs(inventory: InventoryItem[]): Promise<OutputRec
         purpose: cell(row, idx.purpose),
         note: cell(row, idx.note),
         recorder: cell(row, idx.recorder),
-        photoUrl: absoluteOrEmpty(cell(row, idx.picture)),
+        photoUrl: sheetImageUrl(cell(row, idx.picture), "output"),
         totalValue,
         createdAt: cell(row, idx.createdAt) ? parseSheetDate(cell(row, idx.createdAt)) : date,
       } satisfies OutputRecord;
