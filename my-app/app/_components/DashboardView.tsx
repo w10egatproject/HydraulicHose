@@ -1,16 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import type { InventoryItem, OutputRecord, StockStatus } from "../_lib/types";
-import {
-  cx,
-  formatMoney,
-  formatNumber,
-  statusLabel,
-  thaiDate,
-  timeAgo,
-} from "../_lib/format";
-import { EmptyState, PageHead, PanelHead, SearchField, StatusBadge } from "./ui";
+import { useMemo, useState } from "react";
+import type { InventoryItem, OutputRecord } from "../_lib/types";
+import { cx, formatMoney, formatNumber, statusLabel, thaiDate, timeAgo } from "../_lib/format";
+import { EmptyState, PanelHead, StatusBadge } from "./ui";
 import type { SharedViewProps } from "./view-types";
 
 interface DashboardViewProps extends SharedViewProps {
@@ -18,6 +11,36 @@ interface DashboardViewProps extends SharedViewProps {
   onStartReceive: () => void;
   onStartAssembly: () => void;
   attentionCount: number;
+}
+
+type StatusFilter = "all" | "stock" | "Normal" | "Low" | "Out" | "incoming";
+
+const STATUS_FILTERS: Array<{ key: StatusFilter; label: string; icon: string }> = [
+  { key: "all", label: "ทั้งหมด", icon: "fa-layer-group" },
+  { key: "stock", label: "คลังวัสดุ", icon: "fa-boxes-stacked" },
+  { key: "Normal", label: "ปกติ", icon: "fa-circle-check" },
+  { key: "Low", label: "ของใกล้หมด", icon: "fa-clock" },
+  { key: "Out", label: "ของหมด", icon: "fa-circle-xmark" },
+  { key: "incoming", label: "รอรับของ", icon: "fa-truck" },
+];
+
+const STATUS_CARDS: Array<{
+  key: "all" | "Normal" | "Low" | "Out";
+  statKey: "total" | "normal" | "low" | "out";
+  percentKey?: "normalPct" | "lowPct" | "outPct";
+  label: string;
+  caption: string;
+  icon: string;
+  tone: string;
+}> = [
+  { key: "all", statKey: "total", label: "ทั้งหมด", caption: "รายการในคลัง", icon: "fa-boxes-stacked", tone: "all" },
+  { key: "Normal", statKey: "normal", percentKey: "normalPct", label: "ปกติ", caption: "อยู่ในเกณฑ์ปกติ", icon: "fa-circle-check", tone: "normal" },
+  { key: "Low", statKey: "low", percentKey: "lowPct", label: "ใกล้หมด", caption: "ต่ำกว่า MIN", icon: "fa-clock", tone: "low" },
+  { key: "Out", statKey: "out", percentKey: "outPct", label: "หมด", caption: "ไม่เหลือในคลัง", icon: "fa-circle-xmark", tone: "out" },
+];
+
+function cleanSystem(system: string): string {
+  return system.replace(" (สายไฮดรอลิก)", "").replace(" (ปลอกย้ำ)", "");
 }
 
 function bangkokDateKey(value: string | Date): string {
@@ -39,32 +62,6 @@ function weekdayLabel(): string {
     year: "numeric",
     timeZone: "Asia/Bangkok",
   }).format(new Date());
-}
-
-function StatusMark({ status }: { status: "Low" | "Out" }) {
-  return (
-    <span
-      className={cx("status-mark", status === "Low" ? "status-mark-low" : "status-mark-out")}
-      aria-hidden="true"
-    >
-      {status === "Low" ? (
-        <svg viewBox="0 0 10 10">
-          <rect x="4.2" y="1.4" width="1.6" height="4.6" rx="0.8" fill="currentColor" />
-          <circle cx="5" cy="8" r="1" fill="currentColor" />
-        </svg>
-      ) : (
-        <svg viewBox="0 0 10 10">
-          <path
-            d="M2.2 2.2l5.6 5.6M7.8 2.2l-5.6 5.6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        </svg>
-      )}
-    </span>
-  );
 }
 
 function outputStockAfter(output: OutputRecord, inventory: InventoryItem[]) {
@@ -94,6 +91,32 @@ function outputStockAfter(output: OutputRecord, inventory: InventoryItem[]) {
   return [...grouped.values()];
 }
 
+function StatusMark({ status }: { status: "Low" | "Out" }) {
+  return (
+    <span
+      className={cx("status-mark", status === "Low" ? "status-mark-low" : "status-mark-out")}
+      aria-hidden="true"
+    >
+      {status === "Low" ? (
+        <svg viewBox="0 0 10 10">
+          <rect x="4.2" y="1.4" width="1.6" height="4.6" rx="0.8" fill="currentColor" />
+          <circle cx="5" cy="8" r="1" fill="currentColor" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 10 10">
+          <path
+            d="M2.2 2.2l5.6 5.6M7.8 2.2l-5.6 5.6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 export function DashboardView({
   data,
   recorder,
@@ -106,8 +129,9 @@ export function DashboardView({
 }: DashboardViewProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSystem, setSelectedSystem] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState<StockStatus | null>(null);
-  const mapRef = useRef<HTMLDivElement>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [binsExpanded, setBinsExpanded] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const inventory = data.inventory;
   const todayKey = bangkokDateKey(new Date());
@@ -147,20 +171,47 @@ export function DashboardView({
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [inventory]);
 
+  const fittingSystems = systems.filter(([system]) => system.startsWith("Fitting"));
+  const otherSystems = systems.filter(([system]) => !system.startsWith("Fitting"));
+  const fittingCount = fittingSystems.reduce((sum, [, count]) => sum + count, 0);
+
   const filtered = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     return inventory.filter((item) => {
-      const matchTerm =
+      const matchesTerm =
         !term ||
         item.code.toLowerCase().includes(term) ||
         item.short.toLowerCase().includes(term) ||
         item.pn.toLowerCase().includes(term) ||
         item.name.toLowerCase().includes(term);
-      const matchSystem = selectedSystem === "ALL" || item.system === selectedSystem;
-      const matchStatus = !statusFilter || item.status === statusFilter;
-      return matchTerm && matchSystem && matchStatus;
+      const matchesSystem =
+        selectedSystem === "ALL" ||
+        (selectedSystem === "FITTING" ? item.system.startsWith("Fitting") : item.system === selectedSystem);
+      const matchesStatus =
+        statusFilter === "all"
+          ? true
+          : statusFilter === "stock"
+            ? item.balance > 0
+            : statusFilter === "incoming"
+              ? item.incoming > 0
+              : item.status === statusFilter;
+      return matchesTerm && matchesSystem && matchesStatus;
     });
   }, [inventory, searchTerm, selectedSystem, statusFilter]);
+
+  const canCollapseBins = filtered.length > 24;
+  const hasFilters = Boolean(searchTerm.trim()) || selectedSystem !== "ALL" || statusFilter !== "all";
+  const activeFilterCount =
+    (selectedSystem !== "ALL" ? 1 : 0) + (statusFilter !== "all" ? 1 : 0);
+  const statusFilterLabel = STATUS_FILTERS.find((filter) => filter.key === statusFilter)?.label ?? "";
+  const resetFilters = () => {
+    setSearchTerm("");
+    setSelectedSystem("ALL");
+    setStatusFilter("all");
+  };
+  const toggleStatusCard = (filter: StatusFilter) => {
+    setStatusFilter((current) => (filter !== "all" && current === filter ? "all" : filter));
+  };
 
   const attention = useMemo(() => {
     const urgent = inventory
@@ -179,13 +230,6 @@ export function DashboardView({
     [lastOutput, inventory],
   );
 
-  const resetFilters = () => {
-    setSearchTerm("");
-    setSelectedSystem("ALL");
-    setStatusFilter(null);
-  };
-
-  const hasFilters = Boolean(searchTerm.trim()) || selectedSystem !== "ALL" || statusFilter !== null;
   const circumference = 2 * Math.PI * 52;
   const normalLength = (stats.normalPct / 100) * circumference;
   const lowLength = (stats.lowPct / 100) * circumference;
@@ -193,36 +237,367 @@ export function DashboardView({
 
   return (
     <div className="view-stack">
-      <PageHead
-        title="ภาพรวมหน้างาน"
-        description={`${weekdayLabel()} · คลัง Hose / Fitting / Sleeve พร้อมใช้งาน ${formatNumber(stats.total)} รายการ`}
-        meta={
-          <>
-            <span className="head-fact">
-              <i className="fa-solid fa-user-pen" aria-hidden="true" />
-              {recorder || "ยังไม่ได้ระบุชื่อผู้บันทึก"}
-            </span>
-            <span className="head-fact">
-              <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" />
-              อัปเดต {data.meta.lastUpdated ? timeAgo(data.meta.lastUpdated) : "—"}
-            </span>
-            <span className={cx("head-fact", stats.out > 0 && "head-fact-warn")}>
-              <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
-              ต้องจัดการ {formatNumber(attentionCount)} รายการ
-            </span>
-          </>
-        }
-        actions={
-          <>
+      <div className="dashboard-intro">
+        <div className="dashboard-intro-row">
+          <div>
+            <h1>ภาพรวมหน้างาน</h1>
+            <p>
+              {weekdayLabel()} · คลัง Hose / Fitting / Sleeve พร้อมใช้งาน {formatNumber(stats.total)} รายการ
+            </p>
+            <div className="dashboard-intro-meta">
+              <span className="head-fact">
+                <i className="fa-solid fa-user-pen" aria-hidden="true" />
+                {recorder || "ยังไม่ได้ระบุชื่อผู้บันทึก"}
+              </span>
+              <span className="head-fact">
+                <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" />
+                อัปเดต {data.meta.lastUpdated ? timeAgo(data.meta.lastUpdated) : "—"}
+              </span>
+              <button
+                type="button"
+                className={cx("head-fact", "head-fact-button", stats.out > 0 && "head-fact-warn")}
+                onClick={() => onNavigate("inventory")}
+              >
+                <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
+                ต้องจัดการ {formatNumber(attentionCount)} รายการ
+              </button>
+            </div>
+          </div>
+          <div className="dashboard-intro-actions">
             <button type="button" className="btn btn-secondary" onClick={onStartReceive}>
               <i className="fa-solid fa-arrow-down" aria-hidden="true" /> บันทึกรับเข้า
             </button>
             <button type="button" className="btn btn-primary" onClick={onStartAssembly}>
               <i className="fa-solid fa-screwdriver-wrench" aria-hidden="true" /> เปิดงานประกอบ
             </button>
-          </>
-        }
-      />
+          </div>
+        </div>
+      </div>
+
+      <div className="surface dashboard-toolbar">
+        <div className="dashboard-toolbar-main">
+          <label className="dashboard-search">
+            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+            <span className="sr-only">ค้นหาอะไหล่</span>
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="ค้นหารหัส / P/N / ชื่ออะไหล่…"
+            />
+            <kbd className="dashboard-search-kbd" aria-hidden="true">
+              /
+            </kbd>
+          </label>
+
+          <button
+            type="button"
+            className={cx(
+              "dashboard-filter-toggle",
+              filtersOpen && "is-open",
+              activeFilterCount > 0 && "has-active",
+            )}
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            aria-controls="dashboard-filters"
+          >
+            <i className="fa-solid fa-sliders" aria-hidden="true" />
+            ตัวกรอง
+            {activeFilterCount > 0 ? <span className="filter-count">{activeFilterCount}</span> : null}
+            <i
+              className={cx("fa-solid", filtersOpen ? "fa-chevron-up" : "fa-chevron-down")}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <div
+          id="dashboard-filters"
+          className={cx("dashboard-filter-group", filtersOpen && "is-open")}
+        >
+          <label className="dashboard-category">
+            <span className="sr-only">หมวดอะไหล่</span>
+            <select value={selectedSystem} onChange={(event) => setSelectedSystem(event.target.value)}>
+              <option value="ALL">ทุกหมวด</option>
+              {otherSystems.map(([system, count]) => (
+                <option key={system} value={system}>
+                  {cleanSystem(system)} ({count})
+                </option>
+              ))}
+              {fittingSystems.length > 0 ? (
+                <option value="FITTING">Fitting ทั้งหมด ({fittingCount})</option>
+              ) : null}
+              {fittingSystems.length > 0 ? (
+                <optgroup label={`Fitting (${fittingCount})`}>
+                  {fittingSystems.map(([system, count]) => (
+                    <option key={system} value={system}>
+                      {cleanSystem(system)} ({count})
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+            </select>
+            <i className="fa-solid fa-chevron-down" aria-hidden="true" />
+          </label>
+
+          <div className="dashboard-filter-chips" role="group" aria-label="กรองสถานะ">
+            {STATUS_FILTERS.map((filter) => (
+              <button
+                key={filter.key}
+                type="button"
+                className={cx("dashboard-filter-chip", statusFilter === filter.key && "is-active")}
+                aria-pressed={statusFilter === filter.key}
+                onClick={() => setStatusFilter(filter.key)}
+              >
+                <i className={`fa-solid ${filter.icon}`} aria-hidden="true" />
+                {filter.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {data.meta.sheetUrl ? (
+          <a
+            className="dashboard-sheet-link"
+            href={data.meta.sheetUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <i className="fa-solid fa-file-excel" aria-hidden="true" />
+            ไปยัง Sheet
+            <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+          </a>
+        ) : null}
+      </div>
+
+      <div className="dashboard-layout">
+        <section className="surface dashboard-map" aria-labelledby="bin-map-title">
+          <div className="dashboard-map-head">
+            <div>
+              <h2 id="bin-map-title">แผนผังคลังอะไหล่ (Bin Map)</h2>
+              <p>
+                1 วง = 1 รายการ · รหัสในวง = รหัสย่อ · เต็มวง = MAX · ต่ำกว่า = MIN · คลิกเพื่อดูรายละเอียด
+              </p>
+            </div>
+            <div className="map-legend" aria-label="คำอธิบายสีและสัญลักษณ์">
+              <span>
+                <i className="dot dot-normal" aria-hidden="true" /> ปกติ
+              </span>
+              <span>
+                <StatusMark status="Low" /> ใกล้หมด
+              </span>
+              <span>
+                <StatusMark status="Out" /> หมด
+              </span>
+              <span>
+                <i className="dot dot-incoming" aria-hidden="true" /> รอรับของ
+              </span>
+            </div>
+          </div>
+
+          <div className="map-result-line">
+            <span>
+              พบ <strong>{formatNumber(filtered.length)}</strong> รายการ
+              {hasFilters ? ` จาก ${formatNumber(inventory.length)}` : ""}
+              {selectedSystem !== "ALL" ? ` · ${selectedSystem === "FITTING" ? "Fitting" : cleanSystem(selectedSystem)}` : ""}
+              {statusFilter !== "all" ? ` · ${statusFilterLabel}` : ""}
+              {searchTerm.trim() ? ` · “${searchTerm.trim()}”` : ""}
+            </span>
+            {hasFilters ? (
+              <button type="button" className="text-button" onClick={resetFilters}>
+                <i className="fa-solid fa-filter-circle-xmark" aria-hidden="true" /> ล้างตัวกรอง
+              </button>
+            ) : null}
+          </div>
+
+          <div
+            id="bin-map-grid"
+            className={cx("bin-grid", canCollapseBins && !binsExpanded && "is-preview")}
+          >
+            {filtered.map((item) => {
+              const isOut = item.status === "Out";
+              const isLow = item.status === "Low";
+              const pct = isOut
+                ? 100
+                : Math.min(100, Math.max(4, Math.round((item.balance / Math.max(item.max, 1)) * 100)));
+              const ringColor = isOut ? "#f43f5e" : isLow ? "#f59e0b" : "#0f9b8e";
+              return (
+                <button
+                  type="button"
+                  key={item.code}
+                  onClick={() => onSelectItem(item)}
+                  title={`${item.name} — คงเหลือ ${formatNumber(item.balance)} / MIN ${formatNumber(item.min)} ${item.unit}`}
+                  className="bin-ring"
+                >
+                  <svg viewBox="0 0 36 36" aria-hidden="true">
+                    <circle className="bin-track" cx="18" cy="18" r="16" />
+                    <circle
+                      className="bin-arc"
+                      cx="18"
+                      cy="18"
+                      r="16"
+                      pathLength={100}
+                      stroke={ringColor}
+                      strokeDasharray={`${pct} 100`}
+                    />
+                  </svg>
+                  <span className={cx("bin-fill", isOut && "out", isLow && "low")}>
+                    <span className="bin-label">{item.short}</span>
+                  </span>
+                  {isLow ? (
+                    <StatusMark status="Low" />
+                  ) : isOut ? (
+                    <StatusMark status="Out" />
+                  ) : null}
+                  {item.incoming > 0 ? <span className="bin-dot" aria-hidden="true" /> : null}
+                  <span className="sr-only">
+                    {statusLabel(item.status)} · {formatNumber(item.balance)} {item.unit}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {canCollapseBins ? (
+            <button
+              type="button"
+              className="map-expand-toggle"
+              onClick={() => setBinsExpanded((expanded) => !expanded)}
+              aria-expanded={binsExpanded}
+              aria-controls="bin-map-grid"
+            >
+              <span>
+                {binsExpanded ? "ย่อแผนผัง" : `ดูทั้ง ${formatNumber(filtered.length)} รายการ`}
+              </span>
+              <i
+                className={cx("fa-solid", binsExpanded ? "fa-chevron-up" : "fa-chevron-down")}
+                aria-hidden="true"
+              />
+            </button>
+          ) : null}
+
+          {filtered.length === 0 ? (
+            <EmptyState
+              icon="fa-filter-circle-xmark"
+              title="ไม่พบรายการตามตัวกรอง"
+              description="ลองเปลี่ยนหมวดหรือล้างตัวกรองเพื่อดูแผนผังทั้งหมด"
+              action={
+                <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
+                  ล้างตัวกรอง
+                </button>
+              }
+            />
+          ) : null}
+        </section>
+
+        <aside className="dashboard-side" aria-label="สรุปสถานะคลัง">
+          <div className="dashboard-side-caption">
+            <span>แตะการ์ดเพื่อกรองรายการ</span>
+            {statusFilter !== "all" ? (
+              <button type="button" className="text-button" onClick={() => setStatusFilter("all")}>
+                <i className="fa-solid fa-filter-circle-xmark" aria-hidden="true" /> ล้าง
+              </button>
+            ) : null}
+          </div>
+
+          <div className="status-card-grid">
+            {STATUS_CARDS.map((card) => {
+              const value = stats[card.statKey];
+              const percent = card.percentKey ? stats[card.percentKey] : 100;
+              return (
+                <button
+                  key={card.key}
+                  type="button"
+                  className={cx("status-card", `status-card-${card.tone}`, statusFilter === card.key && "is-active")}
+                  onClick={() => toggleStatusCard(card.key)}
+                  aria-pressed={statusFilter === card.key}
+                >
+                  <span className="status-card-top">
+                    <strong>{formatNumber(value)}</strong>
+                    <span className="status-card-icon">
+                      <i className={`fa-solid ${card.icon}`} aria-hidden="true" />
+                    </span>
+                  </span>
+                  <span className="status-card-label">{card.label}</span>
+                  <span className="status-card-bar">
+                    <span style={{ width: `${percent}%` }} />
+                  </span>
+                  <span className="status-card-foot">
+                    <small>{card.caption}</small>
+                    <small>{percent}%</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="health-card dashboard-health">
+            <div className="health-head">
+              <h3>สถานะอะไหล่</h3>
+              <p>สัดส่วนรายการปกติ · ใกล้หมด · หมด</p>
+            </div>
+            <div className="health-ring-wrap">
+              <div className="health-ring">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="52" fill="transparent" stroke="#1b3d46" strokeWidth="10" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    fill="transparent"
+                    stroke="#19a48f"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeDasharray={`${normalLength} ${circumference}`}
+                    strokeDashoffset={0}
+                  />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    fill="transparent"
+                    stroke="#e6a41b"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeDasharray={`${lowLength} ${circumference}`}
+                    strokeDashoffset={-normalLength}
+                  />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    fill="transparent"
+                    stroke="#d2545f"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeDasharray={`${outLength} ${circumference}`}
+                    strokeDashoffset={-(normalLength + lowLength)}
+                  />
+                </svg>
+                <div className="health-ring-center">
+                  <strong>{stats.normalPct}%</strong>
+                  <span>ปกติ</span>
+                </div>
+              </div>
+            </div>
+            <div className="health-legend">
+              <span>
+                <i className="dot dot-normal" aria-hidden="true" /> ปกติ <strong>{stats.normal}</strong>
+              </span>
+              <span>
+                <i className="dot dot-low" aria-hidden="true" /> ใกล้หมด <strong>{stats.low}</strong>
+              </span>
+              <span>
+                <i className="dot dot-out" aria-hidden="true" /> หมด <strong>{stats.out}</strong>
+              </span>
+            </div>
+            <p className="health-foot">
+              {stats.normal} จาก {stats.total} รายการอยู่ในเกณฑ์ปกติ
+            </p>
+          </div>
+        </aside>
+      </div>
 
       <section className="dispatch-board" aria-labelledby="dispatch-title">
         <div className="dispatch-head">
@@ -506,230 +881,6 @@ export function DashboardView({
           </ul>
         </aside>
       </div>
-
-      <section className="map-layout">
-        <div className="surface map-panel" ref={mapRef}>
-          <PanelHead
-            title="แผนผังคลัง (Bin Map)"
-            subtitle="แต่ละวง = 1 รายการ · คลิกเพื่อดูรายละเอียดและเปิดงาน"
-            actions={
-              <SearchField
-                value={searchTerm}
-                onChange={setSearchTerm}
-                placeholder="ค้นหารหัส / ชื่ออะไหล่…"
-                label="ค้นหาในแผนผังคลัง"
-                shortcutHint
-                inputRef={searchInputRef}
-                className="map-search"
-              />
-            }
-          />
-          <div className="map-toolbar">
-            <div className="map-filters">
-              <div className="chip-row" role="group" aria-label="กรองหมวด">
-                <button
-                  type="button"
-                  className={cx("beml-chip", selectedSystem === "ALL" && "is-active")}
-                  onClick={() => setSelectedSystem("ALL")}
-                >
-                  ทั้งหมด <em>{inventory.length}</em>
-                </button>
-                {systems.map(([system, count]) => (
-                  <button
-                    type="button"
-                    key={system}
-                    className={cx("beml-chip", selectedSystem === system && "is-active")}
-                    onClick={() => setSelectedSystem(selectedSystem === system ? "ALL" : system)}
-                  >
-                    {system.replace(" (สายไฮดรอลิก)", "").replace(" (ปลอกย้ำ)", "")} <em>{count}</em>
-                  </button>
-                ))}
-              </div>
-              <div className="chip-row chip-row-status" role="group" aria-label="กรองสถานะ">
-                <button
-                  type="button"
-                  className={cx("beml-chip beml-chip-status", statusFilter === null && "is-active")}
-                  onClick={() => setStatusFilter(null)}
-                >
-                  ทุกสถานะ
-                </button>
-                <button
-                  type="button"
-                  className={cx("beml-chip beml-chip-status", statusFilter === "Low" && "is-active")}
-                  onClick={() => setStatusFilter(statusFilter === "Low" ? null : "Low")}
-                >
-                  ใกล้หมด <em>{stats.low}</em>
-                </button>
-                <button
-                  type="button"
-                  className={cx("beml-chip beml-chip-status", statusFilter === "Out" && "is-active")}
-                  onClick={() => setStatusFilter(statusFilter === "Out" ? null : "Out")}
-                >
-                  หมด <em>{stats.out}</em>
-                </button>
-              </div>
-            </div>
-            <div className="map-legend" aria-label="คำอธิบายสีและสัญลักษณ์">
-              <span>
-                <i className="dot dot-normal" aria-hidden="true" /> ปกติ
-              </span>
-              <span>
-                <StatusMark status="Low" /> ใกล้หมด
-              </span>
-              <span>
-                <StatusMark status="Out" /> หมด
-              </span>
-              <span>
-                <i className="dot dot-incoming" aria-hidden="true" /> รอรับของ
-              </span>
-            </div>
-          </div>
-
-          <div className="map-result-line">
-            <span>
-              แสดง <strong>{formatNumber(filtered.length)}</strong> จาก {formatNumber(inventory.length)} รายการ
-              {selectedSystem !== "ALL" ? ` · ${selectedSystem}` : ""}
-              {statusFilter ? ` · ${statusLabel(statusFilter)}` : ""}
-              {searchTerm.trim() ? ` · “${searchTerm.trim()}”` : ""}
-            </span>
-            {hasFilters ? (
-              <button type="button" className="text-button" onClick={resetFilters}>
-                <i className="fa-solid fa-filter-circle-xmark" aria-hidden="true" /> ล้างตัวกรอง
-              </button>
-            ) : null}
-          </div>
-
-          <div className="bin-grid">
-            {filtered.map((item) => {
-              const isOut = item.status === "Out";
-              const isLow = item.status === "Low";
-              const pct = isOut
-                ? 100
-                : Math.min(100, Math.max(4, Math.round((item.balance / Math.max(item.max, 1)) * 100)));
-              const ringColor = isOut ? "#c44550" : isLow ? "#e6a41b" : "#0e8b7c";
-              return (
-                <button
-                  type="button"
-                  key={item.code}
-                  onClick={() => onSelectItem(item)}
-                  title={`${item.name} — คงเหลือ ${formatNumber(item.balance)} / MIN ${formatNumber(item.min)} ${item.unit}`}
-                  className="bin-ring"
-                >
-                  <svg viewBox="0 0 36 36" aria-hidden="true">
-                    <circle className="bin-track" cx="18" cy="18" r="16" />
-                    <circle
-                      className="bin-arc"
-                      cx="18"
-                      cy="18"
-                      r="16"
-                      pathLength={100}
-                      stroke={ringColor}
-                      strokeDasharray={`${pct} 100`}
-                    />
-                  </svg>
-                  <span className={cx("bin-fill", isOut && "out", isLow && "low")}>
-                    <span className="bin-label">{item.short}</span>
-                  </span>
-                  {isLow ? <StatusMark status="Low" /> : isOut ? <StatusMark status="Out" /> : null}
-                  {item.incoming > 0 ? <span className="bin-dot" aria-hidden="true" /> : null}
-                  <span className="sr-only">
-                    {statusLabel(item.status)} · {formatNumber(item.balance)} {item.unit}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {filtered.length === 0 ? (
-            <EmptyState
-              icon="fa-filter-circle-xmark"
-              title="ไม่พบรายการตามตัวกรอง"
-              description="ลองเปลี่ยนหมวดหรือล้างตัวกรองเพื่อดูแผนผังทั้งหมด"
-              action={
-                <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
-                  ล้างตัวกรอง
-                </button>
-              }
-            />
-          ) : null}
-        </div>
-
-        <aside className="health-column">
-          <div className="health-card">
-            <div className="health-head">
-              <h2>สถานะวัสดุ</h2>
-              <p>สัดส่วนรายการปกติ · ใกล้หมด · หมด</p>
-            </div>
-            <div className="health-ring-wrap">
-              <div className="health-ring">
-                <svg viewBox="0 0 120 120" aria-hidden="true">
-                  <circle cx="60" cy="60" r="52" fill="transparent" stroke="#1b3d46" strokeWidth="10" />
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="52"
-                    fill="transparent"
-                    stroke="#19a48f"
-                    strokeWidth="10"
-                    strokeLinecap="round"
-                    strokeDasharray={`${normalLength} ${circumference}`}
-                    strokeDashoffset={0}
-                  />
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="52"
-                    fill="transparent"
-                    stroke="#e6a41b"
-                    strokeWidth="10"
-                    strokeLinecap="round"
-                    strokeDasharray={`${lowLength} ${circumference}`}
-                    strokeDashoffset={-normalLength}
-                  />
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="52"
-                    fill="transparent"
-                    stroke="#d2545f"
-                    strokeWidth="10"
-                    strokeLinecap="round"
-                    strokeDasharray={`${outLength} ${circumference}`}
-                    strokeDashoffset={-(normalLength + lowLength)}
-                  />
-                </svg>
-                <div className="health-ring-center">
-                  <strong>{stats.normalPct}%</strong>
-                  <span>ปกติ</span>
-                </div>
-              </div>
-            </div>
-            <div className="health-legend">
-              <span>
-                <i className="dot dot-normal" aria-hidden="true" /> ปกติ <strong>{stats.normal}</strong>
-              </span>
-              <span>
-                <i className="dot dot-low" aria-hidden="true" /> ใกล้หมด <strong>{stats.low}</strong>
-              </span>
-              <span>
-                <i className="dot dot-out" aria-hidden="true" /> หมด <strong>{stats.out}</strong>
-              </span>
-            </div>
-            <p className="health-foot">
-              {stats.normal} จาก {stats.total} รายการอยู่ในเกณฑ์ปกติ
-            </p>
-          </div>
-
-          <div className="value-card">
-            <div>
-              <span className="value-label">มูลค่าคงเหลือ</span>
-              <strong>฿{formatMoney(stats.stockValue)}</strong>
-            </div>
-            <span className="value-meta">คำนวณจากคงเหลือ × ราคาต่อหน่วย</span>
-          </div>
-        </aside>
-      </section>
-
     </div>
   );
 }

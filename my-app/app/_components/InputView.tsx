@@ -13,6 +13,7 @@ import {
 import {
   EmptyState,
   Field,
+  MovementReceipt,
   PageHead,
   PanelHead,
   PartPicker,
@@ -113,7 +114,6 @@ export function InputView({
       });
       const record = response.result?.input as InputRecord | undefined;
       if (record) setLastSaved(record);
-      onToast(response.message || "บันทึกรับเข้าแล้ว");
       setItemCode("");
       setQty("");
       setPrice("");
@@ -188,30 +188,6 @@ export function InputView({
           </div>
 
           <div className="form-body">
-            {lastSaved ? (
-              <div className="save-strip" role="status">
-                <span className="save-strip-icon">
-                  <i className="fa-solid fa-check" aria-hidden="true" />
-                </span>
-                <div>
-                  <strong>บันทึกล่าสุดแล้ว</strong>
-                  <span>
-                    {lastSaved.itemShort} +{formatNumber(lastSaved.qty)} {lastSaved.unit} · คงเหลือ{" "}
-                    {formatNumber(lastSaved.balanceAfter)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const item = inventory.find((candidate) => candidate.code === lastSaved.itemCode);
-                    if (item) onSelectItem(item);
-                  }}
-                >
-                  เปิดรายการ
-                </button>
-              </div>
-            ) : null}
-
             {submitError ? (
               <div className="inline-error" role="alert">
                 <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" /> {submitError}
@@ -401,13 +377,67 @@ export function InputView({
             </section>
           </div>
 
+          {lastSaved ? (
+            <MovementReceipt
+              title="บันทึกรับเข้าแล้ว"
+              reference={`IN-${String(lastSaved.seq).padStart(4, "0")}`}
+              timestamp={thaiDateTime(lastSaved.createdAt || lastSaved.date)}
+              recorder={lastSaved.recorder}
+              tone="in"
+              lines={[
+                {
+                  code: lastSaved.itemShort,
+                  name: lastSaved.itemName,
+                  qty: lastSaved.qty,
+                  unit: lastSaved.unit,
+                  before: lastSaved.balanceAfter - lastSaved.qty,
+                  after: lastSaved.balanceAfter,
+                  direction: "in",
+                },
+              ]}
+              actions={
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => setLastSaved(null)}
+                  >
+                    ปิดใบรับ
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      const item = inventory.find((candidate) => candidate.code === lastSaved.itemCode);
+                      if (item) onSelectItem(item);
+                    }}
+                  >
+                    <i className="fa-solid fa-up-right-from-square" aria-hidden="true" /> เปิดรายการ
+                  </button>
+                </>
+              }
+            />
+          ) : null}
+
           <div className="form-save-bar">
             <div className="save-total">
-              <span>ยอดรับเข้ารวม</span>
-              <strong>฿{formatMoney(total)}</strong>
-              <small>
-                {qtyNumber ? `${formatNumber(qtyNumber)} ${selectedItem?.unit ?? "หน่วย"}` : "ยังไม่ได้ระบุจำนวน"}
-              </small>
+              {selectedItem ? (
+                <>
+                  <span>ยอดรับเข้ารวม</span>
+                  <strong>฿{formatMoney(total)}</strong>
+                  <small>
+                    {qtyNumber
+                      ? `${formatNumber(qtyNumber)} ${selectedItem.unit}`
+                      : "ยังไม่ได้ระบุจำนวน"}
+                  </small>
+                </>
+              ) : (
+                <>
+                  <span>ใบใหม่</span>
+                  <strong>ยังไม่ได้เลือกรายการ</strong>
+                  <small>เลือกรหัสอะไหล่เพื่อเริ่มใบรับเข้า</small>
+                </>
+              )}
             </div>
             <div className="save-actions">
               <button
@@ -420,6 +450,7 @@ export function InputView({
                   setNote("");
                   setErrors({});
                   setSubmitError(null);
+                  setLastSaved(null);
                 }}
               >
                 ล้างฟอร์ม

@@ -137,6 +137,100 @@ export function SearchField({
   );
 }
 
+export interface MovementReceiptLine {
+  code: string;
+  name: string;
+  qty: number;
+  unit: string;
+  before: number | null;
+  after: number | null;
+  direction: "in" | "out";
+}
+
+export function MovementReceipt({
+  title,
+  reference,
+  timestamp,
+  recorder,
+  lines,
+  tone = "in",
+  actions,
+}: {
+  title: string;
+  reference: string;
+  timestamp: string;
+  recorder: string;
+  lines: MovementReceiptLine[];
+  tone?: "in" | "out";
+  actions?: ReactNode;
+}) {
+  const receiptRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const receipt = receiptRef.current;
+    if (!receipt) return;
+    const rect = receipt.getBoundingClientRect();
+    const headerHeight =
+      document.querySelector<HTMLElement>(".app-header")?.getBoundingClientRect().height ?? 0;
+    const bottomOffset = window.innerWidth <= 820 ? 72 : 16;
+    if (rect.top >= headerHeight + 10 && rect.bottom <= window.innerHeight - bottomOffset) {
+      return;
+    }
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    receipt.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "center",
+    });
+  }, []);
+
+  return (
+    <section
+      ref={receiptRef}
+      className={cx("movement-receipt", `receipt-${tone}`)}
+      role="status"
+      aria-label={title}
+    >
+      <div className="receipt-head">
+        <div className="receipt-title">
+          <h3>{title}</h3>
+          <p className="receipt-meta">
+            <code>{reference}</code> · {timestamp} · {recorder}
+          </p>
+        </div>
+        <span className="receipt-stamp" aria-hidden="true">
+          <i className="fa-solid fa-check" />
+          <span>บันทึกแล้ว</span>
+        </span>
+      </div>
+
+      <div className="receipt-lines">
+        {lines.map((line) => (
+          <div className="receipt-line" key={`${line.code}-${line.direction}-${line.name}`}>
+            <span className="receipt-line-main">
+              <code>{line.code}</code>
+              <span>{line.name}</span>
+            </span>
+            <span className={cx("receipt-delta", line.direction === "out" && "is-out")}>
+              {line.direction === "in" ? "+" : "−"}
+              {formatNumber(line.qty)} {line.unit}
+            </span>
+            <span className="receipt-flow">
+              <span className="sr-only">คงเหลือจาก </span>
+              <em>{formatNumber(line.before)}</em>
+              <span className="sr-only"> เป็น </span>
+              <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+              <strong>{formatNumber(line.after)}</strong>
+              <small>{line.unit}</small>
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {actions ? <div className="receipt-actions">{actions}</div> : null}
+    </section>
+  );
+}
+
 export function Field({
   label,
   htmlFor,

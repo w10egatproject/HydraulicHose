@@ -12,11 +12,13 @@ import {
   isSleeve,
   statusFromBalance,
   thaiDate,
+  thaiDateTime,
   todayInputValue,
 } from "../_lib/format";
 import {
   EmptyState,
   Field,
+  MovementReceipt,
   PageHead,
   PanelHead,
   PartPicker,
@@ -34,6 +36,15 @@ interface OutputViewProps extends SharedViewProps {
 const ANGLES = ["0", "22", "45", "90"] as const;
 const DEPARTMENTS = ["หบต", "หบย", "หบย-ช", "เจาะสำรวจ", "ซ่อมบำรุง"];
 const PURPOSES = ["W14เบิกทำงาน", "ซ่อมบำรุง", "งานด่วน", "สำรองคลัง"];
+
+type SavedImpact = {
+  code: string;
+  name: string;
+  qty: number;
+  unit: string;
+  before: number;
+  after: number;
+};
 
 async function compressImage(file: File): Promise<string> {
   if (file.size > 12 * 1024 * 1024) {
@@ -101,6 +112,7 @@ export function OutputView({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<OutputRecord | null>(null);
+  const [lastImpact, setLastImpact] = useState<SavedImpact[]>([]);
   const [historySearch, setHistorySearch] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -262,6 +274,14 @@ export function OutputView({
       return;
     }
     if (!validate() || !hose) return;
+    const impactSnapshot: SavedImpact[] = impacts.map((impact) => ({
+      code: impact.item.short,
+      name: `${impact.label} · ${impact.item.name}`,
+      qty: impact.qty,
+      unit: impact.unit,
+      before: impact.item.balance,
+      after: impact.after,
+    }));
     setSaving(true);
     try {
       const response = await submitMovement({
@@ -285,8 +305,10 @@ export function OutputView({
         photoDataUrl: photo,
       });
       const record = response.result?.output as OutputRecord | undefined;
-      if (record) setLastSaved(record);
-      onToast(response.message || "บันทึกงานประกอบแล้ว");
+      if (record) {
+        setLastSaved(record);
+        setLastImpact(impactSnapshot);
+      }
       resetForm();
     } catch (error) {
       const message = error instanceof Error ? error.message : "บันทึกไม่สำเร็จ";
@@ -386,25 +408,6 @@ export function OutputView({
         }
       />
 
-      {lastSaved ? (
-        <div className="save-strip save-strip-wide" role="status">
-          <span className="save-strip-icon">
-            <i className="fa-solid fa-check" aria-hidden="true" />
-          </span>
-          <div>
-            <strong>บันทึกงาน {lastSaved.code} แล้ว</strong>
-            <span>
-              ตัดสต็อก {lastSaved.hoseCode} {formatNumber(lastSaved.hoseQty)} {lastSaved.hoseUnit}
-              {lastSaved.fitting1Code ? ` · ${lastSaved.fitting1Code} ×${formatNumber(lastSaved.fitting1Qty)}` : ""}
-              {lastSaved.sleeveCode ? ` · ${lastSaved.sleeveCode} ×${formatNumber(lastSaved.sleeveQty)}` : ""}
-            </span>
-          </div>
-          <button type="button" onClick={() => onPrintTicket(lastSaved)}>
-            <i className="fa-solid fa-print" aria-hidden="true" /> พิมพ์ใบงาน
-          </button>
-        </div>
-      ) : null}
-
       <div className="output-grid">
         <form className="surface form-surface assembly-form" onSubmit={handleSubmit} noValidate>
           <div className="form-sheet-head">
@@ -439,6 +442,8 @@ export function OutputView({
                     const item = inventory.find((candidate) => candidate.code === code);
                     setHoseQty(item?.unit === "เมตร" ? "1" : "1");
                     setErrors((current) => ({ ...current, hose: "", hoseQty: "" }));
+                    setLastSaved(null);
+                    setLastImpact([]);
                   }}
                   filter={isHose}
                   required
@@ -838,15 +843,60 @@ export function OutputView({
             </section>
           </div>
 
+          {lastSaved && lastImpact.length > 0 ? (
+            <MovementReceipt
+              title="บันทึกงานประกอบแล้ว"
+              reference={lastSaved.code}
+              timestamp={thaiDateTime(lastSaved.createdAt || lastSaved.date)}
+              recorder={lastSaved.recorder}
+              tone="out"
+              lines={lastImpact.map((impact) => ({
+                ...impact,
+                direction: "out" as const,
+              }))}
+              actions={
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => {
+                      setLastSaved(null);
+                      setLastImpact([]);
+                    }}
+                  >
+                    ปิดใบงาน
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => onPrintTicket(lastSaved)}
+                  >
+                    <i className="fa-solid fa-print" aria-hidden="true" /> พิมพ์ใบงาน
+                  </button>
+                </>
+              }
+            />
+          ) : null}
+
           <div className="form-save-bar">
             <div className="save-total">
-              <span>ตัดสต็อกรวม {formatNumber(totalPieces)} รายการ</span>
-              <strong>{assemblyCode || "รอสร้างรหัสงาน"}</strong>
-              <small>
-                Hose {formatNumber(numeric(hoseQty))} {hose?.unit ?? "หน่วย"} ·{" "}
-                {fitting1 ? `${fitting1.short} ×${formatNumber(numeric(fitting1Qty))}` : "ไม่มี Fitting 1"}
-                {fitting2 ? ` · ${fitting2.short} ×${formatNumber(numeric(fitting2Qty))}` : ""}
-              </small>
+              {hose ? (
+                <>
+                  <span>ตัดสต็อกรวม {formatNumber(totalPieces)} รายการ</span>
+                  <strong>{assemblyCode || "รอสร้างรหัสงาน"}</strong>
+                  <small>
+                    Hose {formatNumber(numeric(hoseQty))} {hose.unit} ·{" "}
+                    {fitting1 ? `${fitting1.short} ×${formatNumber(numeric(fitting1Qty))}` : "ไม่มี Fitting 1"}
+                    {fitting2 ? ` · ${fitting2.short} ×${formatNumber(numeric(fitting2Qty))}` : ""}
+                  </small>
+                </>
+              ) : (
+                <>
+                  <span>ใบใหม่</span>
+                  <strong>ยังไม่ได้เลือกอะไหล่</strong>
+                  <small>เลือก Hose ก่อน ระบบจะสร้างรหัสงานและตัดสต็อกให้</small>
+                </>
+              )}
             </div>
             <div className="save-actions">
               <button type="button" className="btn btn-ghost" onClick={resetForm}>
@@ -941,12 +991,6 @@ export function OutputView({
               <span className="ticket-value">฿{formatMoney(totalValue)}</span>
             </div>
           </div>
-
-          {lastSaved ? (
-            <button type="button" className="ticket-print" onClick={() => onPrintTicket(lastSaved)}>
-              <i className="fa-solid fa-print" aria-hidden="true" /> พิมพ์ใบงานล่าสุด
-            </button>
-          ) : null}
 
           <div className="side-note">
             <h3>ก่อนกดบันทึก</h3>

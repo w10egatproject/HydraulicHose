@@ -18,6 +18,7 @@ my-app/*.tsbuildinfo
 my-app/.app.css
 my-app/.page.html
 my-app/.dev.log
+my-app/.dev-live.log
 my-app/dev.log
 
 # Impeccable review captures are working material, not shipped code

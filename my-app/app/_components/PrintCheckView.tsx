@@ -66,6 +66,19 @@ export function PrintCheckView({
     () => data.counts.find((session) => session.id === selectedSessionId) ?? null,
     [data.counts, selectedSessionId],
   );
+  const lastDiffLines = useMemo(
+    () =>
+      lastSession
+        ? lastSession.lines
+            .filter((line) => (line.difference ?? 0) !== 0)
+            .sort(
+              (a, b) =>
+                Math.abs(b.difference ?? 0) - Math.abs(a.difference ?? 0),
+            )
+            .slice(0, 3)
+        : [],
+    [lastSession],
+  );
 
   const startDraft = () => {
     const inScope = inventory.filter((item) => scope === "ALL" || item.system === scope);
@@ -166,7 +179,10 @@ export function PrintCheckView({
       setDraft(null);
       setSessionNote("");
       setAdjust(false);
-      onToast(response.message || "บันทึกผลนับแล้ว");
+      window.requestAnimationFrame(() => {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : "บันทึกผลนับไม่สำเร็จ";
       setSubmitError(message);
@@ -230,27 +246,64 @@ export function PrintCheckView({
       />
 
       {savedSession ? (
-        <div className="count-saved">
-          <span className="count-saved-icon">
-            <i className="fa-solid fa-check" aria-hidden="true" />
-          </span>
-          <div className="count-saved-body">
-            <strong>บันทึกผลนับรอบ {formatNumber(savedSession.countedCount)} รายการแล้ว</strong>
-            <span>
-              ต่าง {formatNumber(savedSession.differenceCount)} รายการ · ขาด {formatNumber(savedSession.shortageCount)} · เกิน{" "}
-              {formatNumber(savedSession.surplusCount)} ·{" "}
-              {savedSession.adjust ? "ปรับยอดคงเหลือตามผลนับแล้ว" : "ยังไม่ปรับยอดคงเหลือ"}
+        <section className="movement-receipt receipt-count" role="status" aria-label="บันทึกผลนับแล้ว">
+          <div className="receipt-head">
+            <div className="receipt-title">
+              <h3>บันทึกผลนับแล้ว</h3>
+              <p className="receipt-meta">
+                <code>CNT-{savedSession.id.replace(/-/g, "").slice(0, 6).toUpperCase()}</code>
+                <span aria-hidden="true">·</span>
+                {savedSession.scope}
+                <span aria-hidden="true">·</span>
+                {thaiDateTime(savedSession.createdAt || savedSession.date)}
+                <span aria-hidden="true">·</span>
+                {savedSession.recorder}
+              </p>
+            </div>
+            <span className="receipt-stamp" aria-hidden="true">
+              <i className="fa-solid fa-check" />
+              <span>บันทึกแล้ว</span>
             </span>
           </div>
-          <div className="count-saved-actions">
+
+          <div className="receipt-count-grid">
+            <span>
+              <strong>{formatNumber(savedSession.countedCount)}</strong>
+              <small>รายการที่นับ</small>
+            </span>
+            <span>
+              <strong className={cx(savedSession.differenceCount > 0 && "text-amber")}>
+                {formatNumber(savedSession.differenceCount)}
+              </strong>
+              <small>ผลต่าง</small>
+            </span>
+            <span>
+              <strong>
+                {formatNumber(savedSession.shortageCount)} / {formatNumber(savedSession.surplusCount)}
+              </strong>
+              <small>ขาด / เกิน</small>
+            </span>
+          </div>
+
+          <p className={cx("receipt-count-note", savedSession.adjust ? "is-adjusted" : "is-book")}>
+            <i
+              className={cx("fa-solid", savedSession.adjust ? "fa-circle-check" : "fa-circle-info")}
+              aria-hidden="true"
+            />
+            {savedSession.adjust
+              ? "ปรับยอดคงเหลือตามผลนับแล้ว"
+              : "เก็บผลนับไว้แล้ว · ยังไม่ปรับยอดคงเหลือ"}
+          </p>
+
+          <div className="receipt-actions">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSavedSession(null)}>
+              ปิดใบรับ
+            </button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => onPrintSession(savedSession)}>
               <i className="fa-solid fa-print" aria-hidden="true" /> พิมพ์ใบนับ
             </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSavedSession(null)}>
-              ปิด
-            </button>
           </div>
-        </div>
+        </section>
       ) : null}
 
       {draft ? (
@@ -526,7 +579,8 @@ export function PrintCheckView({
 
             <aside className="count-last">
               <div className="count-last-head">
-                <h2>รอบนับล่าสุด</h2>
+                <h2>{lastSession ? "รอบนับล่าสุด" : "รอบนับแรก"}</h2>
+                {!lastSession ? <span className="stamp stamp-ink">ยังไม่เปิดรอบ</span> : null}
               </div>
               {lastSession ? (
                 <>
@@ -556,6 +610,42 @@ export function PrintCheckView({
                     <i className={cx("fa-solid", lastSession.adjust ? "fa-circle-check" : "fa-circle-info")} aria-hidden="true" />
                     {lastSession.adjust ? "ปรับยอดคงเหลือตามผลนับแล้ว" : "เก็บผลนับโดยยังไม่ปรับยอดคงเหลือ"}
                   </p>
+
+                  <div className="count-last-diffs">
+                    <div className="count-last-diffs-head">
+                      <span>รายการที่ต่าง</span>
+                      <span>{formatNumber(lastSession.differenceCount)} รายการ</span>
+                    </div>
+                    {lastDiffLines.length > 0 ? (
+                      <ul>
+                        {lastDiffLines.map((line) => (
+                          <li key={line.code}>
+                            <code>{line.code}</code>
+                            <span>{line.name}</span>
+                            <strong
+                              className={cx(
+                                "count-last-diff-value",
+                                (line.difference ?? 0) < 0 ? "is-short" : "is-over",
+                              )}
+                            >
+                              {diffLabel(line.difference)}
+                            </strong>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="count-last-match">
+                        <i className="fa-solid fa-circle-check" aria-hidden="true" />
+                        ทุกรายการตรงกับยอดในระบบ
+                      </p>
+                    )}
+                    {lastSession.differenceCount > lastDiffLines.length ? (
+                      <span className="count-last-more">
+                        อีก {formatNumber(lastSession.differenceCount - lastDiffLines.length)} รายการ
+                      </span>
+                    ) : null}
+                  </div>
+
                   <div className="count-last-actions">
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => onPrintSession(lastSession)}>
                       <i className="fa-solid fa-print" aria-hidden="true" /> พิมพ์รอบล่าสุด
@@ -566,12 +656,38 @@ export function PrintCheckView({
                   </div>
                 </>
               ) : (
-                <EmptyState
-                  compact
-                  icon="fa-clipboard-check"
-                  title="ยังไม่มีรอบนับ"
-                  description="เริ่มรอบแรกเพื่อเปรียบเทียบของจริงกับยอดในระบบ"
-                />
+                <div className="count-first">
+                  <p className="count-first-lead">
+                    เริ่มจากของจริงที่ชั้นวาง — ระบบจะเทียบยอดคงเหลือให้ทีละรายการก่อนให้คุณตัดสินใจปรับยอด
+                  </p>
+                  <ol className="count-first-steps">
+                    <li>
+                      <span aria-hidden="true">1</span>
+                      <div>
+                        <strong>เลือกขอบเขต</strong>
+                        <small>ทั้งคลัง หรือเฉพาะหมวดที่ต้องนับ</small>
+                      </div>
+                    </li>
+                    <li>
+                      <span aria-hidden="true">2</span>
+                      <div>
+                        <strong>นับของจริง</strong>
+                        <small>กรอกเฉพาะรายการที่นับ รายการที่เหลือเว้นได้</small>
+                      </div>
+                    </li>
+                    <li>
+                      <span aria-hidden="true">3</span>
+                      <div>
+                        <strong>ตรวจผลต่างก่อนยืนยัน</strong>
+                        <small>ขาดหรือเกินมีป้ายกำกับชัดเจนก่อนปรับยอด</small>
+                      </div>
+                    </li>
+                  </ol>
+                  <p className="count-first-foot">
+                    <i className="fa-solid fa-shield-halved" aria-hidden="true" />
+                    ยังไม่มีการปรับยอดใด ๆ จนกว่าคุณจะเปิดสวิตช์และยืนยัน
+                  </p>
+                </div>
               )}
             </aside>
           </div>
@@ -624,15 +740,15 @@ export function PrintCheckView({
             </section>
           ) : null}
 
-          <section className="surface count-history">
-            <PanelHead
-              title="ประวัติการนับสต็อก"
-              subtitle="ทุกรอบถูกเก็บไว้พร้อมผู้บันทึก ผลต่าง และสถานะการปรับยอด"
-              actions={<span className="panel-count">{formatNumber(data.counts.length)} รอบ</span>}
-            />
-            <div className="count-session-list">
-              {data.counts.length > 0 ? (
-                data.counts.map((session) => (
+          {data.counts.length > 0 ? (
+            <section className="surface count-history">
+              <PanelHead
+                title="ประวัติการนับสต็อก"
+                subtitle="ทุกรอบถูกเก็บไว้พร้อมผู้บันทึก ผลต่าง และสถานะการปรับยอด"
+                actions={<span className="panel-count">{formatNumber(data.counts.length)} รอบ</span>}
+              />
+              <div className="count-session-list">
+                {data.counts.map((session) => (
                   <div
                     key={session.id}
                     className={cx("count-session-row", selectedSessionId === session.id && "is-open")}
@@ -676,16 +792,10 @@ export function PrintCheckView({
                       </button>
                     </div>
                   </div>
-                ))
-              ) : (
-                <EmptyState
-                  icon="fa-clipboard-list"
-                  title="ยังไม่มีประวัติการนับ"
-                  description="เริ่มรอบนับแรกด้านบน แล้วผลนับจะถูกเก็บไว้ที่นี่"
-                />
-              )}
-            </div>
-          </section>
+                ))}
+              </div>
+            </section>
+          ) : null}
         </>
       )}
     </div>

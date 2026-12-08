@@ -11,7 +11,7 @@ import type {
   PrintCheckSession,
   ViewKey,
 } from "../_lib/types";
-import { cx, formatNumber, thaiDateTime, timeAgo } from "../_lib/format";
+import { cx, formatNumber, timeAgo } from "../_lib/format";
 import { DashboardView } from "./DashboardView";
 import { InputView } from "./InputView";
 import { OutputView } from "./OutputView";
@@ -99,51 +99,6 @@ function subscribeRecorder(callback: () => void): () => void {
   };
 }
 
-function BrandGlyph() {
-  return (
-    <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <path
-        d="M10.5 28.5c0-9 7-16 16-16h1.2a4.3 4.3 0 0 1 0 8.6h-5.9a9.3 9.3 0 0 0-9.3 9.3"
-        stroke="currentColor"
-        strokeWidth="4.2"
-        strokeLinecap="round"
-      />
-      <rect x="5.5" y="25.5" width="8.6" height="9.5" rx="2.6" fill="currentColor" />
-      <rect
-        x="25.4"
-        y="9.2"
-        width="8.8"
-        height="9.5"
-        rx="2.6"
-        transform="rotate(12 25.4 9.2)"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
-function RecorderField({
-  recorder,
-  setRecorder,
-}: {
-  recorder: string;
-  setRecorder: (value: string) => void;
-}) {
-  return (
-    <label className="top-recorder">
-      <i className="fa-solid fa-user-pen" aria-hidden="true" />
-      <span className="sr-only">ชื่อผู้บันทึก</span>
-      <input
-        value={recorder}
-        onChange={(event) => setRecorder(event.target.value)}
-        placeholder="ชื่อผู้บันทึก"
-        autoComplete="name"
-        maxLength={80}
-      />
-    </label>
-  );
-}
-
 export function AppShell({ initialData }: { initialData?: AppData } = {}) {
   const [data, setData] = useState<AppData | null>(initialData ?? null);
   const [loading, setLoading] = useState(!initialData);
@@ -154,9 +109,11 @@ export function AppShell({ initialData }: { initialData?: AppData } = {}) {
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const [toast, setToast] = useState<ToastState>(null);
   const [setupOpen, setSetupOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [prefill, setPrefill] = useState<PrefillState>(null);
   const [printRequest, setPrintRequest] = useState<PrintRequest>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
 
   const showToast = useCallback((message: string, tone: ToastTone = "success") => {
     setToast({ message, tone, nonce: Date.now() + Math.random() });
@@ -212,6 +169,22 @@ export function AppShell({ initialData }: { initialData?: AppData } = {}) {
       document.body.style.overflow = previous;
     };
   }, [setupOpen]);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!userMenuRef.current?.contains(event.target as Node)) setUserMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setUserMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [userMenuOpen]);
 
   useEffect(() => {
     if (!printRequest) return;
@@ -407,83 +380,134 @@ export function AppShell({ initialData }: { initialData?: AppData } = {}) {
     <>
     <div className="app-frame">
       <header className="app-header">
-        <div className="brand">
-          <span className="brand-mark">
-            <BrandGlyph />
-          </span>
-          <span className="brand-copy">
-            <strong>คลังอะไหล่ BEML</strong>
-            <span>HOSE · PRINTCHECK</span>
-          </span>
-        </div>
-
-        <nav className="app-nav" aria-label="เมนูหลัก">
-          <div className="nav-group" role="group" aria-label="งานประจำวัน">
-            {navItemMarkup.slice(0, 3)}
+        <div className="app-header-top">
+          <div className="brand">
+            <span className="brand-mark">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/egat.png" alt="" width={48} height={48} />
+            </span>
+            <span className="brand-copy">
+              <span className="brand-name">
+                <strong>HYDRAULIC HOSE</strong>
+                <i className="fa-solid fa-box brand-box" aria-hidden="true" />
+              </span>
+              <span className="brand-sub">HOSE INVENTORY · PRINTCHECK DASHBOARD</span>
+            </span>
           </div>
-          <span className="nav-divider" aria-hidden="true" />
-          <div className="nav-group" role="group" aria-label="คลังและตรวจสอบ">
-            {navItemMarkup.slice(3)}
-          </div>
-        </nav>
 
-        <button
-          type="button"
-          className={cx("mode-chip", `mode-chip-${modeDot}`)}
-          onClick={() => (mode === "live" ? window.open(data?.meta.sheetUrl, "_blank") : setSetupOpen(true))}
-          title={modeTitle}
-          aria-label={modeLabel}
-        >
-          <span className={cx("mode-dot", `mode-dot-${modeDot}`)} aria-hidden="true" />
-          <span className="mode-label">{modeLabel}</span>
-        </button>
-      </header>
-
-      <div className="workspace-wrap">
-        <header className="topbar">
-          <div className="crumb">
-            <span>BEML</span>
-            <i className="fa-solid fa-chevron-right" aria-hidden="true" />
-            <strong>{VIEW_TITLES[view]}</strong>
+          <div className="header-summary">
+            <span>
+              <i className="fa-solid fa-boxes-stacked" aria-hidden="true" />
+              <strong>{formatNumber(inventory.length)}</strong> รายการ
+            </span>
+            <span className={cx("header-summary-alert", attentionCount > 0 && "is-warn")}>
+              <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
+              <strong>{formatNumber(attentionCount)}</strong> ต้องจัดการ
+            </span>
           </div>
-          <div className="topbar-actions">
-            <RecorderField recorder={recorder} setRecorder={setRecorder} />
-            <div className="topbar-links">
-              {data?.meta.sheetUrl ? (
-                <a
-                  href={data.meta.sheetUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="topbar-link"
-                  title="เปิด Google Sheet"
-                  aria-label="เปิด Google Sheet"
-                >
-                  <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
-                </a>
+
+          <div className="app-header-actions">
+            <span className="header-mode" title={modeTitle}>
+              <span className={cx("mode-dot", `mode-dot-${modeDot}`)} aria-hidden="true" />
+              <span className="header-mode-label">{modeLabel}</span>
+              {data?.meta.lastUpdated ? (
+                <span className="header-mode-time">· {timeAgo(data.meta.lastUpdated)}</span>
               ) : null}
-              <button
-                type="button"
-                className="topbar-link"
-                onClick={() => setSetupOpen(true)}
-                title="วิธีเชื่อมชีต"
-                aria-label="วิธีเชื่อมชีต"
-              >
-                <i className="fa-solid fa-circle-question" aria-hidden="true" />
-              </button>
-            </div>
+            </span>
             <button
               type="button"
-              className="refresh-button"
+              className="header-refresh"
               onClick={() => loadData(false)}
               disabled={refreshing}
               title="รีเฟรชข้อมูล"
+              aria-label="รีเฟรชข้อมูล"
             >
               <i className={cx("fa-solid fa-rotate-right", refreshing && "is-spinning")} aria-hidden="true" />
-              <span className="refresh-label">{data ? thaiDateTime(data.meta.lastUpdated) : "กำลังโหลด"}</span>
+              <span>รีเฟรชข้อมูล</span>
             </button>
-          </div>
-        </header>
 
+            <div className="user-menu-wrap" ref={userMenuRef}>
+              <button
+                type="button"
+                className="user-pill"
+                onClick={() => setUserMenuOpen((open) => !open)}
+                aria-haspopup="dialog"
+                aria-expanded={userMenuOpen}
+                title="ข้อมูลผู้บันทึกและการเชื่อมต่อ"
+              >
+                <i className="fa-solid fa-user" aria-hidden="true" />
+                <span className="user-name">{recorder || "ผู้บันทึก"}</span>
+                <i className="fa-solid fa-chevron-down" aria-hidden="true" />
+              </button>
+
+              {userMenuOpen ? (
+                <div className="user-menu" role="dialog" aria-label="ข้อมูลผู้บันทึกและการเชื่อมต่อ">
+                  <div className="user-menu-status" title={modeTitle}>
+                    <span className={cx("mode-dot", `mode-dot-${modeDot}`)} aria-hidden="true" />
+                    <div>
+                      <strong>{modeLabel}</strong>
+                      <span>
+                        {data
+                          ? `${mode === "live" ? "ซิงก์" : "อัปเดต"} ${timeAgo(data.meta.lastUpdated)}`
+                          : "กำลังตรวจสอบข้อมูล"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <label className="user-menu-field">
+                    <span>ผู้บันทึก</span>
+                    <input
+                      value={recorder}
+                      onChange={(event) => setRecorder(event.target.value)}
+                      placeholder="ระบุชื่อผู้บันทึก"
+                      autoComplete="name"
+                      maxLength={80}
+                    />
+                  </label>
+
+                  <div className="user-menu-links">
+                    {data?.meta.sheetUrl ? (
+                      <a
+                        href={data.meta.sheetUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setUserMenuOpen(false)}
+                      >
+                        เปิด Google Sheet
+                        <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+                      </a>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setSetupOpen(true);
+                      }}
+                    >
+                      วิธีเชื่อมชีต
+                      <i className="fa-solid fa-circle-question" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        <div className="app-nav-shell">
+          <nav className="app-nav" aria-label="เมนูหลัก">
+            <div className="nav-group" role="group" aria-label="งานประจำวัน">
+              {navItemMarkup.slice(0, 3)}
+            </div>
+            <span className="nav-divider" aria-hidden="true" />
+            <div className="nav-group" role="group" aria-label="คลังและตรวจสอบ">
+              {navItemMarkup.slice(3)}
+            </div>
+          </nav>
+        </div>
+      </header>
+
+      <div className="workspace-wrap">
         <main className="workspace">
           {data?.meta.warning ? (
             <div className={cx("app-notice", mode === "readonly" ? "app-notice-danger" : "app-notice-demo")}>
@@ -531,39 +555,41 @@ export function AppShell({ initialData }: { initialData?: AppData } = {}) {
                   </button>
                 </div>
               ) : null}
-              {view === "dashboard" ? (
-                <DashboardView
-                  {...shared}
-                  searchInputRef={searchRef}
-                  onStartReceive={() => startReceive()}
-                  onStartAssembly={() => startAssembly()}
-                  attentionCount={attentionCount}
-                />
-              ) : null}
-              {view === "input" ? (
-                <InputView
-                  key={prefill?.view === "input" ? `input-${prefill.nonce}` : "input"}
-                  {...shared}
-                  onStartAssembly={() => startAssembly()}
-                  onOpenReceive={(item) => startReceive(item)}
-                />
-              ) : null}
-              {view === "output" ? (
-                <OutputView
-                  key={prefill?.view === "output" ? `output-${prefill.nonce}` : "output"}
-                  {...shared}
-                  onOpenReceive={(item) => startReceive(item)}
-                />
-              ) : null}
-              {view === "inventory" ? (
-                <InventoryView
-                  {...shared}
-                  searchInputRef={searchRef}
-                  onStartReceive={(item) => startReceive(item)}
-                  onStartAssembly={(item) => startAssembly(item)}
-                />
-              ) : null}
-              {view === "printcheck" ? <PrintCheckView {...shared} /> : null}
+              <div className="view-stage" key={view}>
+                {view === "dashboard" ? (
+                  <DashboardView
+                    {...shared}
+                    searchInputRef={searchRef}
+                    onStartReceive={() => startReceive()}
+                    onStartAssembly={() => startAssembly()}
+                    attentionCount={attentionCount}
+                  />
+                ) : null}
+                {view === "input" ? (
+                  <InputView
+                    key={prefill?.view === "input" ? `input-${prefill.nonce}` : "input"}
+                    {...shared}
+                    onStartAssembly={() => startAssembly()}
+                    onOpenReceive={(item) => startReceive(item)}
+                  />
+                ) : null}
+                {view === "output" ? (
+                  <OutputView
+                    key={prefill?.view === "output" ? `output-${prefill.nonce}` : "output"}
+                    {...shared}
+                    onOpenReceive={(item) => startReceive(item)}
+                  />
+                ) : null}
+                {view === "inventory" ? (
+                  <InventoryView
+                    {...shared}
+                    searchInputRef={searchRef}
+                    onStartReceive={(item) => startReceive(item)}
+                    onStartAssembly={(item) => startAssembly(item)}
+                  />
+                ) : null}
+                {view === "printcheck" ? <PrintCheckView {...shared} /> : null}
+              </div>
             </>
           ) : null}
         </main>

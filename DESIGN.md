@@ -126,7 +126,7 @@ components:
 
 **Creative North Star: "The Workshop Dispatch Board"**
 
-This is a working surface for a store counter, not a dashboard to admire. It borrows the physical language of the shop: a dark petrol masthead, paper job tickets, amber stock tags, ruled forms, and a fine measurement grid that belongs to the racks. The interface stays dense and direct because a storekeeper is usually standing up, holding a part, and trying to finish a movement before the next person arrives.
+This is a working surface for a store counter, not a dashboard to admire. It borrows the physical language of the shop: a paper-white masthead with an amber rule, paper job tickets, amber stock tags, ruled forms, and a fine measurement grid that belongs to the racks. The interface stays dense and direct because a storekeeper is usually standing up, holding a part, and trying to finish a movement before the next person arrives.
 
 The identity is inherited from BEML's existing inventory dashboard. The web version extends it into four operating stations rather than replacing it: the same bin map, the same teal/amber/red stock vocabulary, and the same Thai workshop voice, now carrying real receipts, assembly issues, and physical counts.
 
@@ -143,7 +143,7 @@ The palette is a workshop material palette: petrol ink for structure, cool gray 
 
 ### Primary
 
-- **Petrol Ink** (#08262f): the navigation masthead, primary buttons, dispatch headers, dark summary cards, and the strongest text. It is the room's structure, not an accent.
+- **Petrol Ink** (#08262f): active navigation tabs, primary buttons, dispatch headers, dark summary cards, and the strongest text. It is the room's structure, not an accent.
 - **Petrol Deep** (#103b46): hover and pressed states for petrol surfaces, plus secondary dark headers.
 
 ### Secondary
@@ -193,9 +193,9 @@ The palette is a workshop material palette: petrol ink for structure, cool gray 
 
 ## Layout
 
-A sticky petrol masthead spans the top with the brand, the five operating stations, and the connection mode. Below 1180px the stations switch to short labels; below 1100px the brand subline and nav padding tighten; below 980px the brand wordmark and station counts drop. At 820px the masthead becomes a compact brand strip and the navigation moves to a fixed five-item bottom bar. A slim paper utility strip beneath carries the breadcrumb, recorder, sheet/setup links, and sync timestamp; it is sticky on mobile.
+A sticky paper-white masthead spans the top with the EGAT mark, the Hydraulic Hose title, a refresh control, the recorder/connection menu, and the five station tabs on a second row. Below 1180px the stations switch to short labels; below 1100px the brand subline and nav padding tighten; below 980px the brand subline and station counts drop. At 820px the masthead becomes a compact brand strip and the navigation moves to a fixed five-item bottom bar. The recorder, connection state, Sheet link, and setup link live in the recorder menu rather than a separate utility strip.
 
-The workspace is a max-width 1600px paper field with 22–28px gutters and a 16px vertical rhythm. Operational pages use a two-column layout: a wide working surface and a narrower reference column (history, ticket preview, or last count). The dashboard pairs a full-width dispatch board with a metrics/activity and attention row, then the bin map and health column. Layout changes are structural; type sizes do not fluidly shrink.
+The workspace is a max-width 1600px paper field with 22–28px gutters and a 16px vertical rhythm. The masthead rows share that same max-width and gutter, so the brand, station tabs, and actions align with the content edges. Operational pages use a two-column layout: a wide working surface and a narrower reference column (history, ticket preview, or last count). The dashboard leads with a search/filter bar, then the bin map beside four status cards and the dark stock-health ring; the shift dispatch board and the metrics/movement/attention row follow below for the day's actions. Layout changes are structural; type sizes do not fluidly shrink.
 
 Tables are dense by design. Desktop inventory uses a sticky header and a bounded scroll region; mobile replaces the table with flat list rows separated by rules. Forms stack to one column on a phone and preserve the same section order.
 
@@ -247,14 +247,17 @@ Stamps are the only intentionally rotated element (a 1.5° tilt) and carry opera
 
 ### Navigation
 
-- **Desktop:** sticky petrol masthead; brand at the left, station tabs across the bar, and the connection chip at the right. The active station is a white tab with a teal icon tile and a mono count.
-- **Compact:** below 1180px short station labels; below 980px the brand wordmark and counts drop; the connection chip stays in the masthead.
-- **Mobile:** compact brand strip with the connection dot; fixed five-item bottom bar, 60px plus safe area; 11px labels and a 14px icon; active state uses amber.
-- **Utility strip:** breadcrumb, recorder, sheet/setup links, and sync timestamp on paper beneath the masthead. It is sticky on mobile.
+- **Desktop:** sticky paper masthead with the EGAT mark, Hydraulic Hose title, refresh pill, recorder/connection menu, and station tabs below. The active station is a petrol tab with a teal icon tile and a mono count.
+- **Compact:** below 1180px short station labels; below 980px the brand subline and counts drop; the recorder menu stays in the masthead.
+- **Mobile:** compact masthead with the mark, title, refresh icon, and recorder menu; fixed five-item bottom bar, 60px plus safe area; 11px labels and a 14px icon; active state uses amber.
 
 ### Job Ticket
 
 The signature component. A paper preview with a dark "BEML · HOSE ASSEMBLY" top strip, a mono serial code at 24px, dashed perforation lines, 11px part labels, department/WO/purpose metadata, and a readiness stamp. It previews the assembly before commit and becomes the printable A4 ticket.
+
+### Movement Receipt
+
+The acknowledgment after a committed movement, and the replacement for the old toast-and-strip pairing. It lives inside the working surface where the save happened: for receipts and assemblies it sits directly above the save bar; a count result returns to the top of the count view after saving. A tinted paper band (teal for receive, amber for issue, teal for count) carries a rotated "บันทึกแล้ว" stamp, a mono reference (`IN-0001`, the assembly code, `CNT-…`), timestamp, and recorder. A ruled ledger then shows each item's code and name, its signed quantity, and the stock change as `before → after` in tabular figures. The count variant replaces the ledger with three metrics (counted, differences, shortage/surplus) and the adjustment state. It ends with the one action that continues the job — print the ticket or count sheet, or open the item — plus a close control. It is a `role="status"`, enters with a short rise, and the stamp presses in; both respect reduced motion. It never blocks the next save.
 
 ### Stock Bin
 
@@ -264,6 +267,10 @@ The bin map is a 58px-minimum circular cell with a 3.1px progress arc around a p
 
 A printable A4 document that drops the product chrome: BEML header, ruled metadata strip, 8pt table with 11px screen equivalents only in the app, signature lines, and a mono document ID. It is designed to be legible in black and white.
 
+### First Count
+
+When no count session exists, the last-round card becomes the first-round briefing instead of a generic empty state. It states the promise in one line, then walks three numbered steps — choose the scope, count the rack, review differences before confirming — and closes with the safety line that no balance changes until the adjust switch is turned on and the round is saved. The numbers are mono circles, the rules are dashed, and the card fills the same height as the start form beside it.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -272,6 +279,7 @@ A printable A4 document that drops the product chrome: BEML header, ruled metada
 - **Do** keep functional text at 11px minimum and prose at 12px minimum.
 - **Do** use mono for codes, quantities, dates, and print IDs.
 - **Do** show current → after stock and explicit shortage states before a movement is committed.
+- **Do** answer each save with the inline Movement Receipt — reference, recorder, and before → after — so the proof appears where the action happened.
 - **Do** use the stamp, dashed rules, and tabular figures to make a movement feel like a shop document.
 - **Do** keep focus rings visible and the recorder name with every movement.
 
@@ -283,4 +291,4 @@ A printable A4 document that drops the product chrome: BEML header, ruled metada
 - **Don't** add one-sided accent bars, gradient text, glass decoration, or hard offset shadows.
 - **Don't** use color alone to communicate stock status; every state carries a text label.
 - **Don't** use emoji or glyphs as icons; use the Font Awesome solid set in the established sizes.
-- **Don't** show fake product photography; the sheet's image paths are not web URLs. Use the code-based bin language unless real image URLs are provided.
+- **Don't** show fake product photography. Product photos come only from the sheet's Picture column, synced into `public/inventory-images` and `public/output-images`; when a photo is missing, fall back to the code-based bin language rather than a stock substitute.
