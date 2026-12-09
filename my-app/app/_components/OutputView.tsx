@@ -345,6 +345,7 @@ export function OutputView({
           .toLowerCase()
           .includes(term);
       })
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .slice(0, 20);
   }, [data.outputs, historySearch]);
 
@@ -1017,7 +1018,7 @@ export function OutputView({
             label="ค้นหางานประกอบ"
           />
         </div>
-        <div className="table-scroll">
+        <div className="table-scroll output-history-table-wrap">
           <table className="data-table output-table">
             <thead>
               <tr>
@@ -1037,30 +1038,30 @@ export function OutputView({
             <tbody>
               {filteredHistory.map((record) => (
                 <tr key={record.id}>
-                  <td className="nowrap">{thaiDate(record.date)}</td>
+                  <td className="nowrap table-date">{thaiDate(record.date)}</td>
                   <td>
                     <code className="table-code">{record.code}</code>
                   </td>
                   <td>
-                    <span className="table-main">{record.hoseCode}</span>
+                    <span className="table-main table-part-code">{record.hoseCode}</span>
                     <span className="table-sub">
                       {formatNumber(record.hoseQty)} {record.hoseUnit}
                     </span>
                   </td>
                   <td>
-                    <span className="table-main">{record.fitting1Code || "—"}</span>
+                    <span className="table-main table-part-code">{record.fitting1Code || "—"}</span>
                     {record.fitting1Qty ? (
                       <span className="table-sub">×{formatNumber(record.fitting1Qty)}</span>
                     ) : null}
                   </td>
                   <td>
-                    <span className="table-main">{record.fitting2Code || "—"}</span>
+                    <span className="table-main table-part-code">{record.fitting2Code || "—"}</span>
                     {record.fitting2Qty ? (
                       <span className="table-sub">×{formatNumber(record.fitting2Qty)}</span>
                     ) : null}
                   </td>
                   <td>
-                    <span className="table-main">{record.sleeveCode || "—"}</span>
+                    <span className="table-main table-part-code">{record.sleeveCode || "—"}</span>
                     {record.sleeveQty ? (
                       <span className="table-sub">×{formatNumber(record.sleeveQty)}</span>
                     ) : null}
@@ -1089,19 +1090,69 @@ export function OutputView({
               ))}
             </tbody>
           </table>
-          {filteredHistory.length === 0 ? (
-            <EmptyState
-              compact
-              icon="fa-screwdriver-wrench"
-              title={historySearch ? "ไม่พบงานที่ค้นหา" : "ยังไม่มีงานประกอบ"}
-              description={
-                historySearch
-                  ? "ลองค้นด้วยรหัสงานหรือ W/O ที่สั้นลง"
-                  : "บันทึกงานแรกแล้วใบงานจะแสดงที่นี่"
-              }
-            />
-          ) : null}
         </div>
+
+        <div className="output-history-list" role="list">
+          {filteredHistory.map((record) => (
+            <article className="output-history-row" role="listitem" key={record.id}>
+              <div className="output-history-main">
+                <div className="output-history-head">
+                  <code>{record.code}</code>
+                  <span>{thaiDate(record.date)}</span>
+                </div>
+                <p className="output-history-parts">
+                  <span>
+                    Hose <strong>{record.hoseCode}</strong> ×{formatNumber(record.hoseQty)} {record.hoseUnit}
+                  </span>
+                  {record.fitting1Code ? (
+                    <span>
+                      F1 <strong>{record.fitting1Code}</strong> ×{formatNumber(record.fitting1Qty)}
+                    </span>
+                  ) : null}
+                  {record.fitting2Code ? (
+                    <span>
+                      F2 <strong>{record.fitting2Code}</strong> ×{formatNumber(record.fitting2Qty)}
+                    </span>
+                  ) : null}
+                  {record.sleeveCode ? (
+                    <span>
+                      Sleeve <strong>{record.sleeveCode}</strong> ×{formatNumber(record.sleeveQty)}
+                    </span>
+                  ) : null}
+                  <span>{record.angle}°</span>
+                </p>
+                <p className="output-history-meta">
+                  {record.department || "—"} · {record.workOrder || "ไม่ระบุ W/O"} · {record.recorder || "—"}
+                </p>
+              </div>
+              <div className="output-history-side">
+                <OutputThumb record={record} />
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => onPrintTicket(record)}
+                  aria-label={`พิมพ์ใบงาน ${record.code}`}
+                  title="พิมพ์ใบงาน"
+                >
+                  <i className="fa-solid fa-print" aria-hidden="true" />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {filteredHistory.length === 0 ? (
+          <EmptyState
+            compact
+            icon="fa-screwdriver-wrench"
+            title={historySearch ? "ไม่พบงานที่ค้นหา" : "ยังไม่มีงานประกอบ"}
+            description={
+              historySearch
+                ? "ลองค้นด้วยรหัสงานหรือ W/O ที่สั้นลง"
+                : "บันทึกงานแรกแล้วใบงานจะแสดงที่นี่"
+            }
+          />
+        ) : null}
       </section>
     </div>
   );

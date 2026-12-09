@@ -58,10 +58,6 @@ body {
   line-height: 1.45;
   color: var(--ink);
   background-color: var(--paper);
-  background-image:
-    linear-gradient(rgba(11, 109, 100, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(11, 109, 100, 0.035) 1px, transparent 1px);
-  background-size: 34px 34px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -973,6 +969,22 @@ kbd {
   border-color: var(--ink-2);
 }
 
+/* Amber primary button: dashboard only, one per screen. */
+.dashboard-intro-actions .btn-primary,
+.dispatch-board .btn-primary {
+  color: var(--ink);
+  background: var(--amber);
+  border-color: var(--amber);
+  font-weight: 600;
+  box-shadow: 0 8px 16px -14px rgba(120, 82, 0, 0.75);
+}
+
+.dashboard-intro-actions .btn-primary:hover,
+.dispatch-board .btn-primary:hover {
+  background: #f0b637;
+  border-color: #f0b637;
+}
+
 .btn-secondary {
   color: var(--ink);
   background: var(--card);
@@ -982,17 +994,6 @@ kbd {
 .btn-secondary:hover {
   border-color: var(--teal);
   color: var(--teal);
-}
-
-.btn-amber {
-  color: var(--ink);
-  background: var(--amber);
-  border-color: var(--amber);
-}
-
-.btn-amber:hover {
-  background: #f0b637;
-  border-color: #f0b637;
 }
 
 .btn-ghost {
@@ -2607,13 +2608,14 @@ kbd {
 }
 
 .dashboard-filter-chip.is-active {
-  border-color: var(--amber);
-  background: var(--amber);
-  color: var(--ink);
+  border-color: var(--teal-line);
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-weight: 500;
 }
 
 .dashboard-filter-chip.is-active i {
-  color: var(--ink);
+  color: var(--teal);
 }
 
 .dashboard-sheet-link {
@@ -2723,7 +2725,35 @@ kbd {
   background: var(--card);
   box-shadow: var(--shadow-sm);
   text-align: left;
+  animation: statusCardIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.status-card:nth-child(1) {
+  animation-delay: 30ms;
+}
+
+.status-card:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.status-card:nth-child(3) {
+  animation-delay: 110ms;
+}
+
+.status-card:nth-child(4) {
+  animation-delay: 150ms;
+}
+
+@keyframes statusCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .status-card:hover {
@@ -2769,6 +2799,18 @@ kbd {
   font-size: 23px;
   font-weight: 500;
   line-height: 1;
+  animation: statusValueIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes statusValueIn {
+  from {
+    opacity: 0.55;
+    transform: translateY(2px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .status-card-icon {
@@ -2801,6 +2843,7 @@ kbd {
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .status-card-foot {
@@ -2814,6 +2857,25 @@ kbd {
 .status-card-foot small {
   font-size: 11px;
   line-height: 1.2;
+}
+
+.dashboard-health {
+  animation: healthCardIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards;
+}
+
+@keyframes healthCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.health-ring circle {
+  transition: stroke-dasharray 0.65s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dashboard-health .health-head h3 {
@@ -3274,7 +3336,20 @@ button.metric:hover {
   border-radius: 50%;
   background: none;
   padding: 0;
+  animation: binIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: var(--bin-delay, 0ms);
   transition: transform 0.15s ease;
+}
+
+@keyframes binIn {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .bin-ring:hover {
@@ -3456,6 +3531,27 @@ button.metric:hover {
   font-size: 9px;
   color: rgba(234, 241, 238, 0.42);
   text-align: center;
+}
+
+/* The only place that shows stock value on this screen. */
+.health-foot-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  padding-top: 0;
+  border-top: none;
+  color: rgba(234, 241, 238, 0.7);
+  font-size: 10px;
+  text-align: left;
+}
+
+.health-foot-value strong {
+  color: #fffdf8;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .value-card {
@@ -4727,6 +4823,103 @@ button.metric:hover {
   font-size: 13px;
 }
 
+.output-history-list {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .output-history-table-wrap {
+    display: none;
+  }
+
+  .output-history-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .output-history-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .output-history-row:last-child {
+    border-bottom: none;
+  }
+
+  .output-history-main {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .output-history-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .output-history-head code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink);
+  }
+
+  .output-history-head span {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .output-history-parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    margin: 0;
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+
+  .output-history-parts span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+  }
+
+  .output-history-parts strong {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .output-history-meta {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .output-history-side {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .output-history-side .icon-button {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 /* ============================================================
    Tables
    ============================================================ */
@@ -4749,9 +4942,9 @@ button.metric:hover {
   border-bottom: 1px solid var(--line);
   background: var(--paper-raised);
   color: var(--muted-2);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.075em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: left;
   white-space: nowrap;
@@ -4794,14 +4987,14 @@ button.metric:hover {
 
 .table-code {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink);
   white-space: nowrap;
 }
 
 .table-main {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -4809,9 +5002,22 @@ button.metric:hover {
 .table-sub {
   display: block;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   color: var(--muted-2);
   white-space: nowrap;
+}
+
+.table-date {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.table-part-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink);
 }
 
 .sort-button {
@@ -6803,6 +7009,13 @@ button.summary-cell:hover {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.001ms !important;
+  }
+
+  .bin-ring,
+  .status-card,
+  .dashboard-health,
+  .status-card-top strong {
+    animation-delay: 0ms !important;
   }
 }
 
