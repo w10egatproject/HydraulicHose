@@ -384,7 +384,7 @@ export function AppShell({ initialData }: { initialData?: AppData } = {}) {
           <div className="brand">
             <span className="brand-mark">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/egat.png" alt="" width={48} height={48} />
+              <img src="/box-icon.svg" alt="" width={48} height={48} />
             </span>
             <span className="brand-copy">
               <span className="brand-name">
@@ -404,6 +404,18 @@ export function AppShell({ initialData }: { initialData?: AppData } = {}) {
               <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
               <strong>{formatNumber(attentionCount)}</strong> ต้องจัดการ
             </span>
+          </div>
+
+          <div className="app-nav-shell">
+            <nav className="app-nav" aria-label="เมนูหลัก">
+              <div className="nav-group" role="group" aria-label="งานประจำวัน">
+                {navItemMarkup.slice(0, 3)}
+              </div>
+              <span className="nav-divider" aria-hidden="true" />
+              <div className="nav-group" role="group" aria-label="คลังและตรวจสอบ">
+                {navItemMarkup.slice(3)}
+              </div>
+            </nav>
           </div>
 
           <div className="app-header-actions">
@@ -465,45 +477,11 @@ export function AppShell({ initialData }: { initialData?: AppData } = {}) {
                     />
                   </label>
 
-                  <div className="user-menu-links">
-                    {data?.meta.sheetUrl ? (
-                      <a
-                        href={data.meta.sheetUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() => setUserMenuOpen(false)}
-                      >
-                        เปิด Google Sheet
-                        <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
-                      </a>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        setSetupOpen(true);
-                      }}
-                    >
-                      วิธีเชื่อมชีต
-                      <i className="fa-solid fa-circle-question" aria-hidden="true" />
-                    </button>
-                  </div>
                 </div>
               ) : null}
             </div>
           </div>
-        </div>
 
-        <div className="app-nav-shell">
-          <nav className="app-nav" aria-label="เมนูหลัก">
-            <div className="nav-group" role="group" aria-label="งานประจำวัน">
-              {navItemMarkup.slice(0, 3)}
-            </div>
-            <span className="nav-divider" aria-hidden="true" />
-            <div className="nav-group" role="group" aria-label="คลังและตรวจสอบ">
-              {navItemMarkup.slice(3)}
-            </div>
-          </nav>
         </div>
       </header>
 

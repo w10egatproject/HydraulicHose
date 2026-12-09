@@ -36,6 +36,8 @@ interface OutputViewProps extends SharedViewProps {
 const ANGLES = ["0", "22", "45", "90"] as const;
 const DEPARTMENTS = ["หบต", "หบย", "หบย-ช", "เจาะสำรวจ", "ซ่อมบำรุง"];
 const PURPOSES = ["W14เบิกทำงาน", "ซ่อมบำรุง", "งานด่วน", "สำรองคลัง"];
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 type SavedImpact = {
   code: string;
@@ -107,6 +109,7 @@ export function OutputView({
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoDragging, setPhotoDragging] = useState(false);
   const [customCode, setCustomCode] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -201,6 +204,14 @@ export function OutputView({
 
   const handlePhoto = async (file: File | undefined) => {
     if (!file) return;
+    if (!PHOTO_TYPES.includes(file.type)) {
+      onToast("รองรับเฉพาะรูป JPG, PNG หรือ WEBP", "error");
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      onToast("ไฟล์ใหญ่เกิน 10 MB — เลือกไฟล์ที่เล็กลง", "error");
+      return;
+    }
     setPhotoBusy(true);
     try {
       const dataUrl = await compressImage(file);
@@ -701,34 +712,62 @@ export function OutputView({
                   <span>รูปงาน</span>
                   <span className="field-hint">ไม่บังคับ · ใช้เป็นหลักฐานประกอบงาน</span>
                 </div>
-                <div className="photo-control">
+                <div
+                  className={cx("photo-drop", photo && "has-photo", photoDragging && "is-dragging")}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setPhotoDragging(true);
+                  }}
+                  onDragLeave={() => setPhotoDragging(false)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setPhotoDragging(false);
+                    void handlePhoto(event.dataTransfer.files?.[0]);
+                  }}
+                >
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/*"
-                    capture="environment"
+                    accept={PHOTO_TYPES.join(",")}
                     className="sr-only"
                     onChange={(event) => void handlePhoto(event.target.files?.[0])}
                   />
-                  <button
-                    type="button"
-                    className="photo-button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={photoBusy}
-                  >
-                    <i className={cx("fa-solid", photoBusy ? "fa-circle-notch is-spinning" : "fa-camera")} aria-hidden="true" />
-                    {photo ? "เปลี่ยนรูป" : "ถ่าย / เลือกรูป"}
-                  </button>
                   {photo ? (
-                    <div className="photo-preview">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={photo} alt="รูปงานที่แนบ" />
-                      <button type="button" onClick={() => setPhoto("")} aria-label="ลบรูป">
-                        <i className="fa-solid fa-xmark" aria-hidden="true" />
-                      </button>
-                    </div>
+                    <>
+                      <div className="photo-preview">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={photo} alt="รูปงานที่แนบ" />
+                        <button type="button" onClick={() => setPhoto("")} aria-label="ลบรูป">
+                          <i className="fa-solid fa-xmark" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <div className="photo-drop-side">
+                        <strong>แนบรูปแล้ว</strong>
+                        <small>รูปถูกย่อและจะแนบไปกับใบงาน</small>
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={photoBusy}
+                        >
+                          <i className={cx("fa-solid", photoBusy ? "fa-circle-notch is-spinning" : "fa-camera")} aria-hidden="true" />
+                          เปลี่ยนรูป
+                        </button>
+                      </div>
+                    </>
                   ) : (
-                    <span className="photo-hint">รูปจะถูกย่อและแนบไปกับใบงาน</span>
+                    <button
+                      type="button"
+                      className="photo-drop-action"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={photoBusy}
+                    >
+                      <span className="photo-drop-icon">
+                        <i className={cx("fa-solid", photoBusy ? "fa-circle-notch is-spinning" : "fa-cloud-arrow-up")} aria-hidden="true" />
+                      </span>
+                      <strong>{photoBusy ? "กำลังแนบรูป…" : "คลิก หรือลากไฟล์มาวางที่นี่เพื่อเพิ่มไฟล์แนบ"}</strong>
+                      <small>รองรับรูปภาพ (JPG, PNG, WEBP) ขนาดไม่เกิน 10 MB</small>
+                    </button>
                   )}
                 </div>
               </div>

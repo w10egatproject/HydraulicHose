@@ -24,21 +24,6 @@ const STATUS_FILTERS: Array<{ key: StatusFilter; label: string; icon: string }> 
   { key: "incoming", label: "รอรับของ", icon: "fa-truck" },
 ];
 
-const STATUS_CARDS: Array<{
-  key: "all" | "Normal" | "Low" | "Out";
-  statKey: "total" | "normal" | "low" | "out";
-  percentKey?: "normalPct" | "lowPct" | "outPct";
-  label: string;
-  caption: string;
-  icon: string;
-  tone: string;
-}> = [
-  { key: "all", statKey: "total", label: "ทั้งหมด", caption: "รายการในคลัง", icon: "fa-boxes-stacked", tone: "all" },
-  { key: "Normal", statKey: "normal", percentKey: "normalPct", label: "ปกติ", caption: "อยู่ในเกณฑ์ปกติ", icon: "fa-circle-check", tone: "normal" },
-  { key: "Low", statKey: "low", percentKey: "lowPct", label: "ใกล้หมด", caption: "ต่ำกว่า MIN", icon: "fa-clock", tone: "low" },
-  { key: "Out", statKey: "out", percentKey: "outPct", label: "หมด", caption: "ไม่เหลือในคลัง", icon: "fa-circle-xmark", tone: "out" },
-];
-
 function cleanSystem(system: string): string {
   return system.replace(" (สายไฮดรอลิก)", "").replace(" (ปลอกย้ำ)", "");
 }
@@ -209,10 +194,6 @@ export function DashboardView({
     setSelectedSystem("ALL");
     setStatusFilter("all");
   };
-  const toggleStatusCard = (filter: StatusFilter) => {
-    setStatusFilter((current) => (filter !== "all" && current === filter ? "all" : filter));
-  };
-
   const attention = useMemo(() => {
     const urgent = inventory
       .filter((item) => item.status === "Out")
@@ -415,7 +396,7 @@ export function DashboardView({
             id="bin-map-grid"
             className={cx("bin-grid", canCollapseBins && !binsExpanded && "is-preview")}
           >
-            {filtered.map((item) => {
+            {filtered.map((item, index) => {
               const isOut = item.status === "Out";
               const isLow = item.status === "Low";
               const pct = isOut
@@ -429,6 +410,7 @@ export function DashboardView({
                   onClick={() => onSelectItem(item)}
                   title={`${item.name} — คงเหลือ ${formatNumber(item.balance)} / MIN ${formatNumber(item.min)} ${item.unit}`}
                   className="bin-ring"
+                  style={{ "--bin-delay": `${Math.min(index * 12, 760)}ms` } as React.CSSProperties}
                 >
                   <svg viewBox="0 0 36 36" aria-hidden="true">
                     <circle className="bin-track" cx="18" cy="18" r="16" />
@@ -443,7 +425,7 @@ export function DashboardView({
                     />
                   </svg>
                   <span className={cx("bin-fill", isOut && "out", isLow && "low")}>
-                    <span className="bin-label">{item.short}</span>
+                    <span className={cx("bin-label", item.short.length > 5 && "is-long")}>{item.short}</span>
                   </span>
                   {isLow ? (
                     <StatusMark status="Low" />
@@ -492,46 +474,6 @@ export function DashboardView({
         </section>
 
         <aside className="dashboard-side" aria-label="สรุปสถานะคลัง">
-          <div className="dashboard-side-caption">
-            <span>แตะการ์ดเพื่อกรองรายการ</span>
-            {statusFilter !== "all" ? (
-              <button type="button" className="text-button" onClick={() => setStatusFilter("all")}>
-                <i className="fa-solid fa-filter-circle-xmark" aria-hidden="true" /> ล้าง
-              </button>
-            ) : null}
-          </div>
-
-          <div className="status-card-grid">
-            {STATUS_CARDS.map((card) => {
-              const value = stats[card.statKey];
-              const percent = card.percentKey ? stats[card.percentKey] : 100;
-              return (
-                <button
-                  key={card.key}
-                  type="button"
-                  className={cx("status-card", `status-card-${card.tone}`, statusFilter === card.key && "is-active")}
-                  onClick={() => toggleStatusCard(card.key)}
-                  aria-pressed={statusFilter === card.key}
-                >
-                  <span className="status-card-top">
-                    <strong>{formatNumber(value)}</strong>
-                    <span className="status-card-icon">
-                      <i className={`fa-solid ${card.icon}`} aria-hidden="true" />
-                    </span>
-                  </span>
-                  <span className="status-card-label">{card.label}</span>
-                  <span className="status-card-bar">
-                    <span style={{ width: `${percent}%` }} />
-                  </span>
-                  <span className="status-card-foot">
-                    <small>{card.caption}</small>
-                    <small>{percent}%</small>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
           <div className="health-card dashboard-health">
             <div className="health-head">
               <h3>สถานะอะไหล่</h3>
@@ -594,6 +536,10 @@ export function DashboardView({
             </div>
             <p className="health-foot">
               {stats.normal} จาก {stats.total} รายการอยู่ในเกณฑ์ปกติ
+            </p>
+            <p className="health-foot health-foot-value">
+              <span>มูลค่าคงเหลือ</span>
+              <strong>฿{formatMoney(stats.stockValue)}</strong>
             </p>
           </div>
         </aside>
@@ -735,7 +681,7 @@ export function DashboardView({
               )}
             </div>
 
-            <button type="button" className="btn btn-amber lane-action" onClick={onStartAssembly}>
+            <button type="button" className="btn btn-primary lane-action" onClick={onStartAssembly}>
               เปิดงานประกอบ <i className="fa-solid fa-arrow-right" aria-hidden="true" />
             </button>
           </div>
@@ -744,29 +690,6 @@ export function DashboardView({
 
       <div className="dashboard-middle">
         <div className="dashboard-left">
-        <div className="metric-strip" role="group" aria-label="สรุปคลัง">
-          <div className="metric">
-            <span className="metric-label">รายการทั้งหมด</span>
-            <strong>{formatNumber(stats.total)}</strong>
-            <span className="metric-foot">ในคลัง Hose / Fitting / Sleeve</span>
-          </div>
-          <div className="metric metric-low">
-            <span className="metric-label">ต่ำกว่า MIN</span>
-            <strong>{formatNumber(stats.low)}</strong>
-            <span className="metric-foot">{stats.lowPct}% ของทั้งหมด</span>
-          </div>
-          <div className="metric metric-out">
-            <span className="metric-label">หมดคลัง</span>
-            <strong>{formatNumber(stats.out)}</strong>
-            <span className="metric-foot">ต้องสั่งหรือนับซ้ำ</span>
-          </div>
-          <div className="metric metric-value">
-            <span className="metric-label">มูลค่าคงเหลือ</span>
-            <strong className="metric-money">฿{formatMoney(stats.stockValue)}</strong>
-            <span className="metric-foot">ตามราคาต่อหน่วยในชีต</span>
-          </div>
-        </div>
-
         <section className="surface activity-panel activity-panel-compact">
           <PanelHead
             title="ความเคลื่อนไหวล่าสุด"

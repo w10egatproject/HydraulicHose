@@ -44,14 +44,26 @@ export function ItemDrawer({
 }: ItemDrawerProps) {
   const [barcodeFailed, setBarcodeFailed] = useState(false);
   const [barcodeLoading, setBarcodeLoading] = useState(true);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const photoOpenRef = useRef(false);
   const closeRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    photoOpenRef.current = photoOpen;
+  }, [photoOpen]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const timer = window.setTimeout(() => closeRef.current?.focus(), 80);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      // Escape closes the photo first, then the detail panel.
+      if (photoOpenRef.current) {
+        setPhotoOpen(false);
+        return;
+      }
+      onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
@@ -131,7 +143,8 @@ export function ItemDrawer({
   const barcodeSrc = barcodeUrl(item.code, item.barcode);
 
   return (
-    <div className="drawer-backdrop" onClick={onClose}>
+    <>
+    <div className="drawer-backdrop item-drawer-backdrop" onClick={onClose}>
       <aside
         className="drawer item-drawer"
         role="dialog"
@@ -154,6 +167,7 @@ export function ItemDrawer({
         </div>
 
         <div className="drawer-body item-drawer-body">
+          <div className="item-drawer-main">
           <div className="item-code-block">
             <span className="code-chip code-chip-xl">{item.short}</span>
             <div>
@@ -164,10 +178,18 @@ export function ItemDrawer({
           </div>
 
           {item.image ? (
-            <div className="item-photo">
+            <button
+              type="button"
+              className="item-photo"
+              onClick={() => setPhotoOpen(true)}
+              aria-label="ดูรูปสินค้าขนาดเต็ม"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={item.image} alt={item.name} loading="lazy" />
-            </div>
+              <img src={item.image} alt={item.name} loading="eager" />
+              <span className="item-photo-zoom">
+                <i className="fa-solid fa-magnifying-glass-plus" aria-hidden="true" /> ดูรูปเต็ม
+              </span>
+            </button>
           ) : null}
 
           <div className="item-stats">
@@ -255,6 +277,9 @@ export function ItemDrawer({
             </div>
           ) : null}
 
+          </div>
+
+          <div className="item-drawer-side">
           <section className="item-history">
             <div className="item-section-head">
               <h3>ความเคลื่อนไหวของรายการนี้</h3>
@@ -310,6 +335,7 @@ export function ItemDrawer({
               </div>
             </section>
           ) : null}
+          </div>
         </div>
 
         <div className="drawer-actions item-drawer-actions">
@@ -322,5 +348,27 @@ export function ItemDrawer({
         </div>
       </aside>
     </div>
+
+    {photoOpen && item.image ? (
+      <div
+        className="photo-viewer"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`รูปสินค้า ${item.name}`}
+        onClick={() => setPhotoOpen(false)}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={item.image} alt={item.name} onClick={(event) => event.stopPropagation()} />
+        <button
+          type="button"
+          className="photo-viewer-close"
+          onClick={() => setPhotoOpen(false)}
+          aria-label="ปิดรูป"
+        >
+          <i className="fa-solid fa-xmark" aria-hidden="true" />
+        </button>
+      </div>
+    ) : null}
+    </>
   );
 }
