@@ -59,9 +59,9 @@ body {
   color: var(--ink);
   background-color: var(--paper);
   background-image:
-    linear-gradient(rgba(11, 109, 100, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(11, 109, 100, 0.045) 1px, transparent 1px);
-  background-size: 32px 32px;
+    linear-gradient(rgba(11, 109, 100, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 109, 100, 0.035) 1px, transparent 1px);
+  background-size: 34px 34px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -838,12 +838,12 @@ kbd {
   width: 100%;
   max-width: 1600px;
   margin: 0 auto;
-  padding: 22px 28px 44px;
+  padding: 24px 28px 48px;
 }
 
 .view-stage {
   min-width: 0;
-  animation: viewIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: viewIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes viewIn {
@@ -860,7 +860,7 @@ kbd {
 .view-stack {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
   min-width: 0;
 }
 
@@ -2405,7 +2405,7 @@ kbd {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: 16px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .dashboard-left {
@@ -2719,7 +2719,7 @@ kbd {
   min-width: 0;
   padding: 9px 10px 8px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--card);
   box-shadow: var(--shadow-sm);
   text-align: left;
@@ -6039,8 +6039,10 @@ button.summary-cell:hover {
   z-index: 100;
   display: flex;
   justify-content: flex-end;
-  background: rgba(5, 25, 32, 0.5);
-  animation: drawerFade 0.18s ease both;
+  align-items: stretch;
+  padding: 16px;
+  background: rgba(5, 25, 32, 0.62);
+  animation: drawerFade 0.2s ease both;
 }
 
 @keyframes drawerFade {
@@ -6056,16 +6058,21 @@ button.summary-cell:hover {
   display: flex;
   flex-direction: column;
   width: min(560px, 100%);
-  height: 100dvh;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
   background: var(--card);
-  box-shadow: var(--shadow-lg);
-  animation: drawerIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  box-shadow:
+    0 30px 80px -30px rgba(5, 25, 32, 0.72),
+    0 4px 18px -10px rgba(5, 25, 32, 0.35);
+  animation: drawerIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes drawerIn {
   from {
-    transform: translateX(20px);
-    opacity: 0.5;
+    transform: translateX(30px) scale(0.985);
+    opacity: 0.35;
   }
   to {
     transform: none;
@@ -6078,24 +6085,26 @@ button.summary-cell:hover {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 18px 14px;
+  padding: 20px 22px 16px;
   border-bottom: 1px solid var(--line);
+  background: var(--card);
 }
 
 .drawer-head h2 {
   margin: 3px 0 0;
-  max-width: 27ch;
-  font-size: 21px;
+  max-width: 26ch;
+  font-size: 22px;
   line-height: 1.18;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--ink);
 }
 
 .drawer-body {
   flex: 1;
   overflow: auto;
-  padding: 16px 18px;
+  padding: 20px 22px 22px;
+  overscroll-behavior: contain;
 }
 
 .drawer-actions {
@@ -6104,7 +6113,7 @@ button.summary-cell:hover {
   justify-content: flex-end;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 12px 18px;
+  padding: 14px 22px;
   border-top: 1px solid var(--line);
   background: var(--paper-raised);
 }
@@ -6642,18 +6651,16 @@ button.summary-cell:hover {
   margin-right: auto;
 }
 
-.drawer.add-drawer {
-  width: min(560px, calc(100% - 32px));
-  height: auto;
-  max-height: calc(100dvh - 32px);
-  align-self: center;
-  margin-right: 16px;
-  border-radius: 14px;
-  overflow: hidden;
-}
+@media (min-width: 821px) {
+  .drawer.add-drawer {
+    height: auto;
+    max-height: calc(100dvh - 32px);
+    align-self: center;
+  }
 
-.add-drawer .drawer-body {
-  flex: 0 1 auto;
+  .add-drawer .drawer-body {
+    flex: 0 1 auto;
+  }
 }
 
 .add-form .form-grid {
@@ -6661,7 +6668,7 @@ button.summary-cell:hover {
 }
 
 .add-form .drawer-actions {
-  margin: 16px -18px -16px;
+  margin: 18px -22px -22px;
 }
 
 /* ============================================================
@@ -6721,12 +6728,14 @@ button.summary-cell:hover {
   align-items: center;
   gap: 9px;
   max-width: min(420px, calc(100vw - 32px));
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--ink);
   color: #f3f7f4;
-  box-shadow: var(--shadow-lg);
+  box-shadow:
+    0 18px 44px -24px rgba(5, 25, 32, 0.7),
+    0 3px 10px -6px rgba(5, 25, 32, 0.35);
   font-size: 12px;
   animation: toastIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -7209,8 +7218,23 @@ button.summary-cell:hover {
     left: 12px;
     max-width: none;
   }
+  .drawer-backdrop {
+    padding: 0;
+  }
   .drawer {
     width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 0;
+  }
+  .drawer-head {
+    padding: 16px 16px 13px;
+  }
+  .drawer-body {
+    padding: 16px;
+  }
+  .drawer-actions {
+    padding: 12px 16px;
   }
   .health-column {
     grid-template-columns: 1fr;
@@ -7718,7 +7742,7 @@ button.summary-cell:hover {
     padding: 14px;
   }
   .drawer-actions {
-    padding: 10px 14px;
+    padding: 10px 14px max(10px, env(safe-area-inset-bottom));
   }
   .add-form .drawer-actions {
     margin: 14px -14px -14px;

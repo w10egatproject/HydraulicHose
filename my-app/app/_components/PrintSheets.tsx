@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { OutputRecord, PrintCheckSession } from "../_lib/types";
 import { formatNumber, thaiDate, thaiDateTime } from "../_lib/format";
 
@@ -230,13 +231,7 @@ function AssemblyTicket({ output }: { output: OutputRecord }) {
 
       {output.note ? <p className="print-note">หมายเหตุ: {output.note}</p> : null}
 
-      {output.photoUrl ? (
-        <div className="print-photo">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={output.photoUrl} alt="รูปงานประกอบ" />
-          <span>รูปงานที่แนบ</span>
-        </div>
-      ) : null}
+      {output.photoUrl ? <PrintPhoto url={output.photoUrl} /> : null}
 
       <div className="print-signatures">
         <div>
@@ -261,5 +256,18 @@ function AssemblyTicket({ output }: { output: OutputRecord }) {
         <span>{output.id}</span>
       </footer>
     </article>
+  );
+}
+
+function PrintPhoto({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+
+  return (
+    <div className="print-photo">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={url} alt="รูปงานประกอบ" onError={() => setFailed(true)} />
+      <span>รูปงานที่แนบ</span>
+    </div>
   );
 }

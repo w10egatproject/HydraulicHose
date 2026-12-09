@@ -602,7 +602,7 @@ export function DashboardView({
       <section className="dispatch-board" aria-labelledby="dispatch-title">
         <div className="dispatch-head">
           <div>
-            <h2 id="dispatch-title">กะวันนี้</h2>
+            <h2 id="dispatch-title">รายการของวันนี้ (Today)</h2>
           </div>
           <div className="dispatch-roll">
             <span>
@@ -778,13 +778,13 @@ export function DashboardView({
             }
           />
           <div className="activity-list">
-            {[...data.inputs.slice(0, 2).map((record) => ({ kind: "input" as const, record })), ...data.outputs.slice(0, 2).map((record) => ({ kind: "output" as const, record }))]
+            {[...data.inputs.slice(0, 3).map((record) => ({ kind: "input" as const, record })), ...data.outputs.slice(0, 3).map((record) => ({ kind: "output" as const, record }))]
               .sort((a, b) => new Date(b.record.date).getTime() - new Date(a.record.date).getTime())
-              .slice(0, 4)
-              .map((entry) =>
+              .slice(0, 6)
+              .map((entry, index) =>
                 entry.kind === "input" ? (
                   <button
-                    key={`in-${entry.record.id}`}
+                    key={`in-${entry.record.id}-${index}`}
                     type="button"
                     className="activity-row"
                     onClick={() => {
@@ -808,7 +808,7 @@ export function DashboardView({
                   </button>
                 ) : (
                   <button
-                    key={`out-${entry.record.id}`}
+                    key={`out-${entry.record.id}-${index}`}
                     type="button"
                     className="activity-row"
                     onClick={() => {
@@ -847,7 +847,7 @@ export function DashboardView({
         <aside className="attention-panel" aria-labelledby="attention-title">
           <div className="attention-head">
             <div>
-              <h2 id="attention-title">ต้องจัดการ</h2>
+              <h2 id="attention-title">สถานะที่ต้องจัดการ</h2>
             </div>
             <div className="attention-head-side">
               <button type="button" className="attention-open" onClick={() => onNavigate("inventory")}>

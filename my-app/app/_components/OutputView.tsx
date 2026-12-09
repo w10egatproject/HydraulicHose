@@ -1072,16 +1072,7 @@ export function OutputView({
                   </td>
                   <td>{record.recorder || "—"}</td>
                   <td>
-                    {record.photoUrl ? (
-                      <span className="output-thumb">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={record.photoUrl} alt={`รูปงาน ${record.code}`} loading="lazy" />
-                      </span>
-                    ) : (
-                      <span className="output-thumb output-thumb-empty" aria-label="ไม่มีรูปงาน">
-                        <i className="fa-solid fa-image" aria-hidden="true" />
-                      </span>
-                    )}
+                    <OutputThumb record={record} />
                   </td>
                   <td className="num">
                     <button
@@ -1113,5 +1104,29 @@ export function OutputView({
         </div>
       </section>
     </div>
+  );
+}
+
+function OutputThumb({ record }: { record: OutputRecord }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!record.photoUrl || failed) {
+    return (
+      <span className="output-thumb output-thumb-empty" aria-label="ไม่มีรูปงาน">
+        <i className="fa-solid fa-image" aria-hidden="true" />
+      </span>
+    );
+  }
+
+  return (
+    <span className="output-thumb">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={record.photoUrl}
+        alt={`รูปงาน ${record.code}`}
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    </span>
   );
 }
