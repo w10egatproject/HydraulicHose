@@ -3275,6 +3275,18 @@ button.metric:hover {
   background: none;
   padding: 0;
   transition: transform 0.15s ease;
+  /* Loading look: rings fade in while their arc draws, one after another. */
+  animation: binIn 0.36s ease-out backwards;
+  animation-delay: var(--bin-delay, 0ms);
+}
+
+@keyframes binIn {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .bin-ring:hover {
@@ -3305,6 +3317,15 @@ button.metric:hover {
   stroke-width: 3.1;
   stroke-linecap: round;
   transition: stroke-dasharray 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Rings fill one after another, like data arriving. */
+  animation: binArcLoad 0.62s cubic-bezier(0.35, 0, 0.25, 1) backwards;
+  animation-delay: var(--bin-delay, 0ms);
+}
+
+@keyframes binArcLoad {
+  from {
+    stroke-dasharray: 0 100;
+  }
 }
 
 .bin-ring .bin-fill {
@@ -3337,6 +3358,14 @@ button.metric:hover {
   font-size: 11px;
   font-weight: 500;
   letter-spacing: -0.03em;
+  animation: binLabelIn 0.3s ease-out backwards;
+  animation-delay: calc(var(--bin-delay, 0ms) + 110ms);
+}
+
+@keyframes binLabelIn {
+  from {
+    opacity: 0;
+  }
 }
 
 .bin-ring .bin-dot {
@@ -4727,6 +4756,103 @@ button.metric:hover {
   font-size: 13px;
 }
 
+.output-history-list {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .output-history-table-wrap {
+    display: none;
+  }
+
+  .output-history-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .output-history-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .output-history-row:last-child {
+    border-bottom: none;
+  }
+
+  .output-history-main {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .output-history-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .output-history-head code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink);
+  }
+
+  .output-history-head span {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .output-history-parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    margin: 0;
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+
+  .output-history-parts span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+  }
+
+  .output-history-parts strong {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .output-history-meta {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .output-history-side {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .output-history-side .icon-button {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 /* ============================================================
    Tables
    ============================================================ */
@@ -4749,9 +4875,9 @@ button.metric:hover {
   border-bottom: 1px solid var(--line);
   background: var(--paper-raised);
   color: var(--muted-2);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.075em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: left;
   white-space: nowrap;
@@ -4794,14 +4920,14 @@ button.metric:hover {
 
 .table-code {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink);
   white-space: nowrap;
 }
 
 .table-main {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -4809,9 +4935,22 @@ button.metric:hover {
 .table-sub {
   display: block;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   color: var(--muted-2);
   white-space: nowrap;
+}
+
+.table-date {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.table-part-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink);
 }
 
 .sort-button {
